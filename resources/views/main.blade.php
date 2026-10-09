@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  @php
+    $siteName = 'Pickle Garden';
+    $address = trim(implode(', ', array_filter([$location?->address, $location?->city, $location?->postal_code, $location?->state])));
+    $bookingUrl = $location?->booking_url;
+    $bookingLabel = $location?->booking_button_label ?: 'Book a court';
+    $phone = $location?->phone;
+    $waNumber = preg_replace('/\D/', '', (string) ($location?->whatsapp_number ?? ''));
+    $waMessage = $location?->whatsapp_default_message ?: 'Hi Pickle Garden, I would like to enquire.';
+    $waLink = $waNumber ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode($waMessage) : null;
+    $mapUrl = $location?->google_maps_url ?: 'https://maps.google.com/?q=' . rawurlencode($siteName . ' Petaling Jaya');
+    $tz = 'Asia/Kuala_Lumpur';
+    $now = \Carbon\Carbon::now($tz);
+    $todayName = $now->format('l');
+
+    // Is a court slot open right now? Handles ranges that run past midnight (e.g. 08:00 to 01:00).
+    $openNow = false;
+    $todayHours = collect($courtHours ?? [])->firstWhere('day_of_week', $todayName);
+    $yesterdayHours = collect($courtHours ?? [])->firstWhere('day_of_week', $now->copy()->subDay()->format('l'));
+    if ($todayHours && ! $todayHours->is_closed && $todayHours->open_time && $todayHours->close_time) {
+        $open = \Carbon\Carbon::parse($todayHours->open_time, $tz);
+        $close = \Carbon\Carbon::parse($todayHours->close_time, $tz);
+        if ($close->lessThanOrEqualTo($open)) { $close->addDay(); }
+        if ($now->between($open, $close)) { $openNow = true; }
+    }
+    if (! $openNow && $yesterdayHours && ! $yesterdayHours->is_closed && $yesterdayHours->open_time && $yesterdayHours->close_time) {
+        $open = \Carbon\Carbon::parse($yesterdayHours->open_time, $tz)->subDay();
+        $close = \Carbon\Carbon::parse($yesterdayHours->close_time, $tz);
+        if ($close->lessThanOrEqualTo($open)) { $close->addDay(); }
+        if ($now->between($open, $close)) { $openNow = true; }
+    }
+
+    $resolveImg = function ($path) {
+        if (! $path) return null;
+        if (str_starts_with($path, 'http')) return $path;
+        if (str_starts_with($path, 'assets/')) return asset($path);
+        if (file_exists(public_path('assets/' . $path))) return asset('assets/' . $path);
+        if (file_exists(public_path('assets/gallery/' . $path))) return asset('assets/gallery/' . $path);
+        return asset('uploads/' . $path);
+    };
+    // Pick a specific gallery photo for a full-bleed background, falling back to the first photo.
+    $photo = fn ($name) => $resolveImg(optional($galleryItems->firstWhere('image', $name))->image ?? optional($galleryItems->first())->image);
+    // Venue photos from public/assets, used for the hero, court showcase and entrance sections.
+    $asset = fn ($p) => file_exists(public_path('assets/' . $p)) ? asset('assets/' . $p) : null;
+    $heroImg = $asset('gallery/branding/branding-85.jpg') ?: $photo('exterior-night.jpeg');
+    $courtWide = $asset('gallery/action/action-32.jpg');
+    $courtA = $asset('gallery/branding/branding-82.jpg');
+    $courtB = $asset('gallery/branding/branding-87.jpg');
+    $entranceImg = $asset('poster-experience-lounge.jpeg');
+    $courtyardImg = $asset('gallery/garden/garden-63.jpg');
+    $loungeImg = $asset('gallery/branding/branding-91.jpg');
+    $cafeLatte = $asset('gallery/garden/garden-68.jpg');
+    $cafeFriends = $asset('gallery/garden/garden-73.jpg');
+    $cafeDrinks = $asset('gallery/action/action-29.jpg');
+    $menuItems = $menuItems ?? collect();
+    $progImg = $photo('garden-path-night.jpeg');
+    $memberImg = $photo('courts-02.jpg') ?: $photo('paddles-and-balls-net.jpeg');
+    $visitImg = $photo('exterior-daylight.jpeg');
+    $fmtTime = fn ($t) => $t ? \Carbon\Carbon::parse($t)->format('g:i A') : null;
+    $todayCafe = $cafeHours->firstWhere('day_of_week', $todayName);
+  @endphp
+
+  <title>{{ $siteName }} — Premium Indoor Pickleball | {{ $location?->city ?? 'Petaling Jaya' }}</title>
+  <meta name="description" content="{{ $siteName }} is a premium indoor pickleball venue with a café in Seksyen 51A, Petaling Jaya. Courts, hours, programmes and bookings.">
+  <meta property="og:title" content="{{ $siteName }} — Premium Indoor Pickleball">
+  <meta property="og:description" content="Indoor pickleball courts, a café and social programmes in Seksyen 51A, Petaling Jaya.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ url('/') }}">
+  @if($heroImg)<meta property="og:image" content="{{ $heroImg }}">@endif
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <script>document.documentElement.classList.add('js');</script>
+  <style>
+    :root {
+      --green-950: #07140d;
+      --green-900: #0b1f14;
+      --green-800: #12301f;
+      --green-700: #1d4a2f;
+      --lime: #d8b26a;
+      --clay: #c49a45;
+      --clay-dark: #9c7a32;
+      --paper: #f4efe3;
+      --paper-2: #e9e1cf;
+      --white: #ffffff;
+      --ink: #14201a;
+      --ink-soft: #55604f;
+      --line: rgba(20, 32, 26, 0.12);
+      --radius: 14px;
+      --radius-btn: 10px;
+      --radius-chip: 6px;
+      --font-display: "Fraunces", Georgia, serif;
+      --font-body: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --shadow: 0 14px 34px rgba(7, 20, 13, 0.14);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--paper); color: var(--ink); font-family: var(--font-body); line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    img { max-width: 100%; display: block; }
+    a { color: inherit; }
+    [x-cloak] { display: none !important; }
+
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 1; }
+    .eyebrow { display: inline-block; font-size: 0.76rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--clay-dark); margin-bottom: 14px; }
+    h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; line-height: 1.12; }
+    h2 { font-size: clamp(2rem, 4.2vw, 3rem); margin-bottom: 14px; }
+    .lede { color: var(--ink-soft); font-size: 1.05rem; max-width: 620px; }
+    section { padding: 64px 0; position: relative; }
+    .section-head { margin-bottom: 28px; }
+
+    /* Full-bleed photo backgrounds with an overlay */
+    .bg-photo { color: #fff; background-color: var(--green-900); isolation: isolate; overflow: hidden; }
+    .bg-photo::before { content: ""; position: absolute; inset: 0; background-image: var(--bg); background-size: cover; background-position: center; z-index: -2; transform: scale(1.08); animation: drift 22s ease-in-out infinite alternate; }
+    .bg-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 20, 13, 0.80) 0%, rgba(7, 20, 13, 0.62) 55%, rgba(7, 20, 13, 0.90) 100%); z-index: -1; }
+    .bg-photo .eyebrow { color: var(--lime); }
+    .bg-photo .lede { color: rgba(255, 255, 255, 0.82); }
+
+    @keyframes drift { from { transform: scale(1.08) translate3d(0, 0, 0); } to { transform: scale(1.14) translate3d(-1.5%, -1%, 0); } }
+    @keyframes rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(216, 178, 106, 0.55); } 70% { box-shadow: 0 0 0 10px rgba(216, 178, 106, 0); } 100% { box-shadow: 0 0 0 0 rgba(216, 178, 106, 0); } }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 24px; border-radius: var(--radius-btn); font-weight: 600; font-size: 0.95rem; text-decoration: none; border: 1.5px solid transparent; cursor: pointer; transition: transform .3s var(--ease), background .3s ease, box-shadow .3s ease, color .3s ease; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: linear-gradient(135deg, #e2c27e 0%, #c49a45 55%, #a87f34 100%); color: var(--green-950); box-shadow: 0 8px 22px rgba(196, 154, 69, 0.22); letter-spacing: 0.02em; }
+    .btn-primary:hover { background: linear-gradient(135deg, #ead09a 0%, #cfa755 55%, #b28838 100%); box-shadow: 0 12px 28px rgba(196, 154, 69, 0.32); }
+    .btn-ghost { border-color: rgba(255, 255, 255, 0.55); color: #fff; background: transparent; }
+    .btn-ghost:hover { border-color: #fff; background: rgba(255, 255, 255, 0.08); }
+    .btn-dark { border-color: var(--green-900); color: var(--green-900); background: transparent; }
+    .btn-dark:hover { background: var(--green-900); color: #fff; }
+    .btn-light { background: var(--lime); color: var(--green-900); }
+
+    /* Chips: small, squared corners */
+    .chip { display: inline-block; align-self: flex-start; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 10px; border-radius: var(--radius-chip); background: var(--paper-2); color: var(--green-700); }
+    .chip-lime { background: rgba(216, 178, 106, 0.16); color: var(--lime); border: 1px solid rgba(216, 178, 106, 0.35); }
+
+    /* Header */
+    .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; transition: background .4s ease, box-shadow .4s ease; color: #fff; }
+    .topbar.scrolled { background: rgba(7, 20, 13, 0.94); backdrop-filter: blur(12px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06); }
+    .topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 16px; }
+    .brand { font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; text-decoration: none; }
+    .brand span { color: var(--lime); font-style: italic; font-weight: 500; }
+    .nav-links { display: flex; gap: 28px; list-style: none; }
+    .nav-links a { text-decoration: none; font-size: 0.92rem; opacity: 0.82; position: relative; }
+    .nav-links a::after { content: ""; position: absolute; left: 0; bottom: -6px; width: 0; height: 1.5px; background: var(--lime); transition: width .35s var(--ease); }
+    .nav-links a:hover { opacity: 1; }
+    .nav-links a:hover::after { width: 100%; }
+    .topbar .btn { padding: 10px 18px; font-size: 0.88rem; }
+    .menu-toggle { display: none; background: none; border: 0; color: #fff; font-size: 1.6rem; cursor: pointer; }
+
+    /* Hero */
+    .hero { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; color: #fff; background-color: var(--green-950); position: relative; overflow: hidden; isolation: isolate; padding: 120px 0 80px; }
+    .hero-bg { position: absolute; inset: 0; z-index: -2; }
+    .hero-bg img { width: 100%; height: 100%; object-fit: cover; transform-origin: 60% 40%; animation: kenburns 18s var(--ease) infinite alternate; }
+    .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(7, 20, 13, 0.92) 0%, rgba(7, 20, 13, 0.6) 55%, rgba(7, 20, 13, 0.35) 100%), linear-gradient(0deg, rgba(7, 20, 13, 0.85) 0%, transparent 40%); }
+    @keyframes kenburns { from { transform: scale(1.02); } to { transform: scale(1.12) translate3d(-1.5%, -1%, 0); } }
+    .hero h1 { font-size: clamp(2.8rem, 6.4vw, 5rem); margin-bottom: 22px; line-height: 1.04; }
+    .hero h1 em { color: var(--lime); font-style: italic; font-weight: 500; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #7a8a7e; }
+    .dot.on { background: #d8b26a; animation: pulse 2s infinite; }
+    .hero-text > * { animation: rise 1s var(--ease) both; }
+    .hero-text > *:nth-child(1) { animation-delay: .05s; }
+    .hero-text > *:nth-child(2) { animation-delay: .15s; }
+    .hero-text > *:nth-child(3) { animation-delay: .25s; }
+    .hero-text > *:nth-child(4) { animation-delay: .35s; }
+    .hero-text > *:nth-child(5) { animation-delay: .45s; }
+
+    /* Marquee strip */
+    .marquee { background: var(--green-950); color: var(--lime); overflow: hidden; white-space: nowrap; padding: 18px 0; border-top: 1px solid rgba(216, 178, 106, 0.25); border-bottom: 1px solid rgba(216, 178, 106, 0.25); }
+    .marquee-track { display: inline-flex; gap: 48px; animation: marquee 30s linear infinite; font-weight: 600; font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+    .marquee-track span::after { content: "•"; margin-left: 48px; opacity: .5; }
+
+    /* Cards */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+    .card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); transition: transform .45s var(--ease), box-shadow .45s var(--ease); color: var(--ink); }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 22px 44px rgba(7, 20, 13, 0.20); }
+    .card h3 { font-size: 1.35rem; margin-bottom: 8px; }
+    .card p { color: var(--ink-soft); font-size: 0.97rem; }
+
+    /* Courts & rates */
+    .rates { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--white); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); }
+    .rates th, .rates td { padding: 16px 20px; text-align: left; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
+    .rates th { background: var(--paper-2); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); }
+    .rates tr:last-child td { border-bottom: 0; }
+    .rates tbody tr { transition: background .3s ease; }
+    .rates tbody tr:hover { background: var(--paper); }
+    .rates td.price { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; }
+    .rates td.price small { font-family: var(--font-body); font-size: 0.8rem; color: var(--ink-soft); font-weight: 400; }
+    .note { font-size: 0.85rem; color: var(--ink-soft); margin-top: 14px; }
+
+    /* Hours */
+    .hours { list-style: none; display: grid; }
+    .hours li { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
+    .hours li.today { font-weight: 700; color: var(--clay-dark); }
+    .hours li:last-child { border-bottom: 0; }
+
+    /* Programmes */
+    .prog { overflow: hidden; display: flex; flex-direction: column; padding: 0; }
+    .prog img { width: 100%; height: 200px; object-fit: cover; transition: transform .8s var(--ease); }
+    .prog:hover img { transform: scale(1.06); }
+    .prog-body { padding: 24px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    /* Fixed text heights so every programme card lines up */
+    .prog h3 { font-size: 1.28rem; line-height: 1.25; min-height: calc(1.25em * 2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .prog p { color: var(--ink-soft); font-size: 0.95rem; line-height: 1.6; min-height: calc(1.6em * 3); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .prog-meta { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 8px; font-size: 0.9rem; }
+    .prog-meta div { display: grid; grid-template-columns: 64px 1fr; gap: 12px; }
+    .prog-meta dt { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--clay-dark); padding-top: 3px; }
+    .prog-meta dd { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prog-price { display: flex; align-items: baseline; justify-content: space-between; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+    .prog-price strong { font-family: var(--font-display); font-size: 1.3rem; }
+    .prog-price span { font-size: 0.82rem; color: var(--ink-soft); }
+    .prog .btn { width: 100%; margin-top: 18px; }
+    .prog-photo { overflow: hidden; height: 200px; background: var(--paper-2); }
+
+    /* Promotions */
+    .promo { display: grid; grid-template-columns: 1fr; overflow: hidden; padding: 0; }
+    .promo img { width: 100%; height: 190px; object-fit: cover; transition: transform .8s var(--ease); }
+    .promo:hover img { transform: scale(1.05); }
+    .promo-body { padding: 24px; }
+    .promo small { display: block; margin-top: 10px; font-size: 0.8rem; color: var(--ink-soft); }
+
+    /* Membership */
+    .tier { display: flex; flex-direction: column; }
+    .tier.featured { background: var(--green-900); color: #fff; border-color: rgba(216, 178, 106, 0.35); }
+    .tier.featured p, .tier.featured li { color: rgba(255, 255, 255, 0.8); }
+    .tier .price { font-family: var(--font-display); font-size: 2.8rem; font-weight: 600; margin: 14px 0 4px; }
+    .tier .price small { font-family: var(--font-body); font-size: 0.95rem; font-weight: 400; opacity: 0.7; }
+    .tier ul { list-style: none; margin: 18px 0 26px; display: grid; gap: 10px; }
+    .tier li { font-size: 0.95rem; padding-left: 26px; position: relative; color: var(--ink-soft); }
+    .tier li::before { content: "✓"; position: absolute; left: 0; color: var(--clay); font-weight: 700; }
+    .tier.featured li::before { color: var(--lime); }
+    .tier .btn { margin-top: auto; }
+
+    /* Gallery */
+    .gallery { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 180px; gap: 10px; }
+    .gallery button { border: 0; padding: 0; background: none; cursor: pointer; border-radius: var(--radius); overflow: hidden; position: relative; }
+    .gallery button:first-child { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+    .gallery img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--ease), filter .6s ease; }
+    .gallery button:hover img { transform: scale(1.07); filter: brightness(1.05); }
+    .lightbox { position: fixed; inset: 0; background: rgba(4, 10, 7, 0.95); display: grid; place-items: center; padding: 24px; z-index: 100; animation: fadeIn .3s ease; }
+    .lightbox img { max-height: 80vh; max-width: 100%; border-radius: 12px; animation: rise .5s var(--ease); }
+    .lightbox-close { position: absolute; top: 18px; right: 22px; background: none; border: 0; color: #fff; font-size: 2.2rem; cursor: pointer; }
+    .lightbox p { color: #fff; text-align: center; margin-top: 14px; font-family: var(--font-display); font-size: 1.1rem; }
+
+    /* Visit */
+    .loc { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: start; }
+    .contact-list { list-style: none; display: grid; gap: 18px; margin: 28px 0; }
+    .contact-list li { display: flex; gap: 14px; align-items: flex-start; }
+    .contact-list .ico { width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--radius-chip); background: rgba(216, 178, 106, 0.14); border: 1px solid rgba(216, 178, 106, 0.3); display: grid; place-items: center; color: var(--lime); font-weight: 700; font-size: 0.8rem; }
+    .contact-list strong { display: block; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.12em; color: rgba(255, 255, 255, 0.6); font-weight: 600; }
+    .amenities { display: flex; flex-wrap: wrap; gap: 8px; }
+    .amenities span { background: var(--paper); border: 1px solid var(--line); padding: 7px 12px; border-radius: var(--radius-chip); font-size: 0.86rem; color: var(--ink); }
+
+    /* Offers: text-only tiles in a hairline grid, all the same size */
+    .offers { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid rgba(216, 178, 106, 0.3); border-left: 1px solid rgba(216, 178, 106, 0.3); }
+    .offer { display: flex; flex-direction: column; padding: 34px 30px 26px; border-right: 1px solid rgba(216, 178, 106, 0.3); border-bottom: 1px solid rgba(216, 178, 106, 0.3); transition: background .5s var(--ease); min-height: 300px; }
+    .offer:hover { background: rgba(216, 178, 106, 0.06); }
+    .offer-no { font-family: var(--font-display); font-style: italic; font-size: 1rem; color: var(--lime); margin-bottom: 18px; }
+    .offer h3 { font-size: 1.45rem; line-height: 1.2; color: #fff; margin-bottom: 12px; min-height: calc(1.2em * 2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .offer > p { font-size: 0.93rem; line-height: 1.65; color: rgba(255, 255, 255, 0.66); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .offer-foot { margin-top: auto; padding-top: 22px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .offer-foot > a { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--lime); text-decoration: none; border-bottom: 1px solid rgba(216, 178, 106, 0.5); padding-bottom: 3px; }
+    .offer-foot details { background: none; border: 0; padding: 0; margin: 0; box-shadow: none; text-align: right; }
+    .offer-foot summary { display: inline; font-size: 0.74rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
+    .offer-foot summary::after { content: none; }
+    .offer-foot details p { margin-top: 10px; font-size: 0.8rem; line-height: 1.5; color: rgba(255, 255, 255, 0.55); text-align: left; }
+    /* Stretch the last tile so the final row has no empty cell */
+    .offer:last-child:nth-child(3n + 1) { grid-column: span 3; }
+    .offer:last-child:nth-child(3n + 2) { grid-column: span 2; }
+    @media (max-width: 960px) {
+      .offers { grid-template-columns: 1fr 1fr; }
+      .offer:last-child:nth-child(3n + 1), .offer:last-child:nth-child(3n + 2) { grid-column: auto; }
+      .offer:last-child:nth-child(odd) { grid-column: span 2; }
+    }
+    @media (max-width: 640px) { .offers { grid-template-columns: 1fr; } .offer { min-height: 0; } }
+
+    /* Hero copy: plain-spoken, one hand-drawn underline, one action */
+    .hero { align-items: center; min-height: 82vh; min-height: 82svh; padding: 130px 0 110px; }
+    .hero-human { width: 100%; }
+    .hero-where { font-size: 0.95rem; color: rgba(255, 255, 255, 0.72); margin-bottom: 18px; }
+    .hero-where::before { content: ""; display: inline-block; width: 28px; height: 1px; background: var(--lime); vertical-align: middle; margin-right: 12px; }
+    .hero h1 { font-size: clamp(3rem, 7.4vw, 6.2rem); line-height: 0.98; letter-spacing: -0.025em; font-weight: 600; max-width: 11.5ch; margin-bottom: 0; }
+    .scribble { position: relative; white-space: nowrap; }
+    .scribble svg { position: absolute; left: -2%; bottom: -0.16em; width: 104%; height: 0.32em; overflow: visible; }
+    .scribble path { fill: none; stroke: var(--lime); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 300; stroke-dashoffset: 300; animation: scribble 1.1s cubic-bezier(.6, .1, .3, 1) 0.9s forwards; vector-effect: non-scaling-stroke; }
+    @keyframes scribble { to { stroke-dashoffset: 0; } }
+    .hero-foot { display: flex; align-items: flex-end; gap: 56px; flex-wrap: wrap; margin-top: 36px; }
+    .hero-note { max-width: 400px; font-size: 1.05rem; line-height: 1.65; color: rgba(255, 255, 255, 0.82); margin: 0; }
+    .hero-book { color: #fff; text-decoration: none; font-weight: 600; font-size: 1.05rem; padding-bottom: 6px; border-bottom: 2px solid var(--lime); transition: color .3s ease, padding .3s var(--ease); }
+    .hero-book:hover { color: var(--lime); padding-bottom: 10px; }
+    .hero-sign { position: absolute; left: 0; right: 0; bottom: 36px; max-width: 1180px; margin: 0 auto; padding: 0 20px; font-size: 0.88rem; color: rgba(255, 255, 255, 0.66); z-index: 1; animation: fadeIn 1.2s ease 1.2s both; }
+    .hero-sign .dot { display: inline-block; margin-right: 10px; vertical-align: middle; }
+    .hero-caption { position: absolute; right: 18px; bottom: 36px; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 0.7rem; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.45); z-index: 1; }
+    @media (max-width: 640px) {
+      .hero { padding-bottom: 96px; }
+      .hero-foot { margin-top: 28px; gap: 24px; }
+      .hero-caption { display: none; }
+    }
+
+
+    /* 3D tilt toward the pointer, added by script on mouse devices only */
+    .tilt { transition: transform .5s var(--ease); transform-style: preserve-3d; will-change: transform; }
+
+    /* Visit: label/value rows and checklists */
+    .info-rows { margin: 28px 0 32px; border-top: 1px solid rgba(216, 178, 106, 0.3); }
+    .info-rows div { display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid rgba(216, 178, 106, 0.3); }
+    .info-rows dt { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime); padding-top: 3px; }
+    .info-rows dd { color: rgba(255, 255, 255, 0.92); }
+    .info-rows a { text-decoration: none; border-bottom: 1px solid rgba(216, 178, 106, 0.5); }
+    .info-rows a:hover { color: var(--lime); }
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .info-card h3 { font-size: 1.3rem; margin-bottom: 16px; }
+    .info-card h3 + .check-list { margin-bottom: 30px; }
+    .info-card .check-list:last-child { margin-bottom: 0; }
+    .check-list { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+    .check-list.single { grid-template-columns: 1fr; }
+    .check-list li { position: relative; padding-left: 26px; font-size: 0.95rem; color: var(--ink); line-height: 1.45; }
+    .check-list li::before { content: ""; position: absolute; left: 0; top: 4px; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--clay); background: radial-gradient(circle, var(--clay) 0 3px, transparent 3.5px); }
+
+    /* FAQ */
+    details { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px; margin-bottom: 12px; transition: box-shadow .3s ease; }
+    details[open] { box-shadow: var(--shadow); }
+    summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; font-size: 1.3rem; color: var(--clay); transition: transform .3s ease; }
+    details[open] summary::after { transform: rotate(45deg); }
+    details p { margin-top: 12px; color: var(--ink-soft); }
+
+    /* Footer */
+    footer { background: var(--green-950); color: #fff; padding: 72px 0 28px; }
+    footer .grid-3 { gap: 40px; }
+    footer h4 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--lime); margin-bottom: 14px; font-family: var(--font-body); font-weight: 600; }
+    footer ul { list-style: none; display: grid; gap: 10px; font-size: 0.95rem; }
+    footer a { text-decoration: none; opacity: 0.85; transition: opacity .2s ease, color .2s ease; }
+    footer a:hover { opacity: 1; color: var(--lime); }
+    .legal { margin-top: 48px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.85rem; opacity: 0.7; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+
+    /* Court showcase: one large photo and two stacked */
+    .showcase { display: grid; grid-template-columns: 1.5fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; height: clamp(380px, 56vh, 560px); }
+    .showcase figure { position: relative; overflow: hidden; border-radius: var(--radius); margin: 0; background: var(--green-900); }
+    .showcase figure:first-child { grid-row: span 2; }
+    .showcase img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; transition: transform 1.2s var(--ease); }
+    .showcase figure:hover img { transform: scale(1.06); }
+    .showcase figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 24px; background: linear-gradient(0deg, rgba(7, 20, 13, 0.85), transparent); color: #fff; }
+    .showcase figcaption span { display: block; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--lime); margin-bottom: 4px; }
+    .showcase figcaption strong { font-family: var(--font-display); font-size: 1.25rem; font-weight: 500; }
+
+    /* Entrance: tall photo next to text and a second photo */
+    .entrance { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+    .entrance-photo { position: relative; border-radius: var(--radius); overflow: hidden; aspect-ratio: 1 / 1; box-shadow: var(--shadow); }
+    .entrance-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
+    .entrance-photo:hover img { transform: scale(1.05); }
+    .entrance-photo::after { content: ""; position: absolute; inset: 14px; border: 1px solid rgba(216, 178, 106, 0.55); border-radius: 8px; pointer-events: none; }
+    .entrance-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 30px; }
+    .entrance-duo div { border-radius: var(--radius); overflow: hidden; aspect-ratio: 1 / 1; }
+    .entrance-duo img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease); }
+    .entrance-duo div:hover img { transform: scale(1.06); }
+    .gold-rule { width: 56px; height: 1px; background: var(--clay); margin: 22px 0; }
+
+    /* Café: text and hours beside a photo mosaic */
+    .cafe { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: center; }
+    .cafe-mosaic { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; height: clamp(360px, 50vh, 500px); }
+    .cafe-mosaic div { position: relative; overflow: hidden; border-radius: var(--radius); }
+    .cafe-mosaic div:first-child { grid-row: span 2; }
+    .cafe-mosaic img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
+    .cafe-mosaic div:hover img { transform: scale(1.06); }
+    .cafe-hours { display: flex; gap: 28px; flex-wrap: wrap; margin: 26px 0; padding: 18px 0; border-top: 1px solid rgba(216, 178, 106, 0.3); border-bottom: 1px solid rgba(216, 178, 106, 0.3); }
+    .cafe-hours strong { display: block; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--lime); font-weight: 600; margin-bottom: 4px; }
+    .menu-cat { margin-top: 22px; }
+    .menu-cat h4 { font-family: var(--font-display); font-weight: 500; font-size: 1.15rem; color: var(--lime); margin-bottom: 8px; }
+    .menu-row { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; font-size: 0.95rem; }
+    .menu-row .dots { flex: 1; border-bottom: 1px dotted rgba(216, 178, 106, 0.4); transform: translateY(-4px); }
+    .menu-row small { display: block; color: rgba(255, 255, 255, 0.6); font-size: 0.84rem; }
+
+    @media (max-width: 960px) {
+      .cafe { grid-template-columns: 1fr; gap: 36px; }
+      .entrance { grid-template-columns: 1fr; gap: 36px; }
+      .showcase { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; height: auto; }
+      .showcase figure:first-child { grid-column: span 2; grid-row: auto; aspect-ratio: 16 / 10; }
+      .showcase figure { aspect-ratio: 4 / 5; }
+    }
+
+    /* Scroll reveal: content is visible without JS, animates in when JS is on */
+    .js .reveal { opacity: 0; transform: translateY(30px); transition: opacity .9s var(--ease), transform .9s var(--ease); transition-delay: var(--d, 0s); }
+    .js .reveal.in { opacity: 1; transform: none; }
+
+    /* Floating WhatsApp */
+    .wa-float { position: fixed; right: 18px; bottom: 18px; z-index: 60; background: var(--green-900); color: var(--lime); border: 1px solid rgba(216, 178, 106, 0.55); padding: 13px 18px; border-radius: var(--radius-btn); text-decoration: none; font-weight: 600; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.3); transition: transform .3s var(--ease); }
+    .wa-float:hover { transform: translateY(-3px) scale(1.03); }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .loc { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+      .nav-links { display: none; }
+      .menu-toggle { display: block; }
+    }
+    @media (max-width: 640px) {
+      section { padding: 48px 0; }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .gallery { grid-template-columns: 1fr 1fr; }
+      .gallery { grid-auto-rows: 140px; }
+      .check-list { grid-template-columns: 1fr; }
+      .info-rows div { grid-template-columns: 90px 1fr; }
+      .gallery button:first-child { grid-column: span 2; grid-row: span 2; }
+      .topbar .btn-primary { display: none; }
+      .rates th, .rates td { padding: 12px; font-size: 0.88rem; }
+      .hero { padding: 110px 0 64px; min-height: auto; }
+      .wa-float { right: 12px; bottom: 12px; padding: 12px 15px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .js .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar" x-data="{ open: false, scrolled: false }" x-init="window.addEventListener('scroll', () => scrolled = window.scrollY > 40)" :class="scrolled ? 'scrolled' : ''">
+    <div class="wrap">
+      <a href="#top" class="brand">Pickle<span>Garden</span></a>
+      <ul class="nav-links">
+        <li><a href="#courts">Courts</a></li>
+        <li><a href="#cafe">Café</a></li>
+        <li><a href="#programmes">Programmes</a></li>
+        <li><a href="#membership">Membership</a></li>
+        <li><a href="#gallery">Gallery</a></li>
+        <li><a href="#visit">Visit</a></li>
+      </ul>
+      <div style="display:flex;gap:10px;align-items:center;">
+        @if($bookingUrl)
+          <a href="{{ $bookingUrl }}" target="_blank" rel="noopener" class="btn btn-primary">{{ $bookingLabel }}</a>
+        @endif
+        <button class="menu-toggle" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero: full-bleed photo -->
+  <section id="top" class="hero">
+    @if($heroImg)
+      <div class="hero-bg" aria-hidden="true"><img src="{{ $heroImg }}" alt=""></div>
+    @endif
+    @php
+      // Short, human time format: "8am", "10.30pm".
+      $shortTime = function ($t) {
+          if (! $t) return null;
+          $c = \Carbon\Carbon::parse($t);
+          return $c->minute ? $c->format('g.ia') : $c->format('ga');
+      };
+      $todayLine = $todayHours && ! $todayHours->is_closed
+          ? 'Courts ' . $shortTime($todayHours->open_time) . ' till ' . $shortTime($todayHours->close_time) . ' today'
+          : 'Courts closed today';
+    @endphp
+    <div class="wrap hero-human hero-text">
+      <p class="hero-where">Seksyen 51A, Petaling Jaya</p>
+      <h1>Courts indoors.<br>Coffee in the <span class="scribble">garden<svg viewBox="0 0 260 22" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15 C 38 5, 82 19, 128 10 S 204 4, 257 13"/></svg></span>.</h1>
+      <div class="hero-foot">
+        <p class="hero-note">Three courts under one roof, a café you'll actually want to sit in, and hot showers for after. Bring a friend, or come make one.</p>
+        @if($bookingUrl)
+          <a class="hero-book" href="{{ $bookingUrl }}" target="_blank" rel="noopener">Book a court on Courtsite <span aria-hidden="true">↗</span></a>
+        @endif
+      </div>
+    </div>
+
+    <p class="hero-sign">
+      <span class="dot {{ $openNow ? 'on' : '' }}"></span>{{ $openNow ? 'Open now.' : 'Closed right now.' }} {{ $todayLine }}.
+    </p>
+    <p class="hero-caption" aria-hidden="true">Court view &nbsp;/&nbsp; Pickle Garden PJ</p>
+  </section>
+
+  <!-- Marquee of amenities -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      @for($i = 0; $i < 2; $i++)
+        <span>Indoor courts</span><span>Garden café</span><span>Pro paddle rental</span><span>Hot showers</span><span>Surau</span><span>Social mixers</span><span>Junior clinics</span>
+      @endfor
+    </div>
+  </div>
+
+  <!-- The courts: photo showcase -->
+  @if($courtWide && $courtA && $courtB)
+  <section id="the-courts" style="background: var(--green-950); color:#fff;">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow" style="color:var(--lime)">The courts</span>
+        <h2 style="color:#fff">Three indoor courts under one roof.</h2>
+        <p class="lede" style="color:rgba(255,255,255,.75)">Covered, weather-proof courts with permanent lines and nets, framed by exposed brick and a high open roof.</p>
+      </div>
+      <div class="showcase">
+        <figure class="reveal">
+          <img src="{{ $courtWide }}" alt="Players on the indoor courts at Pickle Garden" loading="lazy">
+          <figcaption><span>Courts 1–3</span><strong>Full indoor courts</strong></figcaption>
+        </figure>
+        <figure class="reveal" style="--d:.12s">
+          <img src="{{ $courtA }}" alt="A player on the court at Pickle Garden" loading="lazy">
+          <figcaption><span>Play</span><strong>Permanent lines and nets</strong></figcaption>
+        </figure>
+        <figure class="reveal" style="--d:.22s">
+          <img src="{{ $courtB }}" alt="Brick-walled indoor court at Pickle Garden" loading="lazy">
+          <figcaption><span>Setting</span><strong>Exposed brick, open roof</strong></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+  @endif
+
+  <!-- The entrance -->
+  @if($entranceImg)
+  <section id="arrival">
+    <div class="wrap entrance">
+      <div class="entrance-photo reveal">
+        <img src="{{ $entranceImg }}" alt="The Pickle Garden paddle sign on the brick wall at the entrance" loading="lazy">
+      </div>
+      <div class="reveal" style="--d:.15s">
+        <span class="eyebrow">Your arrival</span>
+        <h2>Welcome to the Garden.</h2>
+        <div class="gold-rule"></div>
+        <p class="lede">Walk in past our signature paddle wall and the garden courtyard. Check in at the café counter, settle into the lounge, and head out to court.</p>
+        <div class="entrance-duo">
+          @if($courtyardImg)<div><img src="{{ $courtyardImg }}" alt="The garden courtyard outside Pickle Garden" loading="lazy"></div>@endif
+          @if($loungeImg)<div><img src="{{ $loungeImg }}" alt="The player lounge with the paddle display wall" loading="lazy"></div>@endif
+        </div>
+      </div>
+    </div>
+  </section>
+  @endif
+
+  <!-- The café -->
+  @if($cafeLatte && $cafeFriends && $cafeDrinks)
+  <section id="cafe" style="background: var(--green-900); color:#fff;">
+    <div class="wrap cafe">
+      <div class="reveal">
+        <span class="eyebrow" style="color:var(--lime)">The Garden Café</span>
+        <h2 style="color:#fff">Coffee before the first serve. Drinks after the last rally.</h2>
+        <p class="lede" style="color:rgba(255,255,255,.78)">Our café sits right beside the courts. Grab a coffee or a cold drink, catch up with your group, and watch the games from the table.</p>
+
+        @if($cafeHours->isNotEmpty())
+          <div class="cafe-hours">
+            <div><strong>Open daily</strong>{{ $fmtTime($cafeHours->first()->open_time) }} – {{ $fmtTime($cafeHours->first()->close_time) }}</div>
+            @if($cafeHours->first()->notes)<div><strong>Kitchen</strong>{{ $cafeHours->first()->notes }}</div>@endif
+          </div>
+        @endif
+
+        @if($menuItems->isNotEmpty())
+          @foreach($menuItems as $category => $items)
+            <div class="menu-cat">
+              <h4>{{ $category }}</h4>
+              @foreach($items as $item)
+                <div class="menu-row">
+                  <div>{{ $item->name }}@if($item->description)<small>{{ $item->description }}</small>@endif</div>
+                  @if($item->price !== null)<span class="dots"></span><span>RM {{ number_format($item->price, 2) }}</span>@endif
+                </div>
+              @endforeach
+            </div>
+          @endforeach
+        @else
+          <p style="color:rgba(255,255,255,.7);font-size:.95rem;">Ask at the counter for today's menu.</p>
+        @endif
+      </div>
+
+      <div class="cafe-mosaic reveal" style="--d:.15s">
+        <div><img src="{{ $cafeLatte }}" alt="A latte on the wooden café counter" loading="lazy"></div>
+        <div><img src="{{ $cafeFriends }}" alt="Friends sharing drinks at the café table" loading="lazy"></div>
+        <div><img src="{{ $cafeDrinks }}" alt="Drinks on a table in the player lounge" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+  @endif
+
+  <!-- Courts & rates -->
+  <section id="courts">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Courts &amp; rates</span>
+        <h2>Three courts, open most of the day.</h2>
+        <p class="lede">Indoor courts with permanent lines and nets. Book in advance on Courtsite, or check the opening hours below.</p>
+      </div>
+
+      <div class="grid-2" style="align-items:start">
+        <div class="reveal card" style="--d:.1s">
+          <h3>Book your court</h3>
+          <p style="margin:12px 0 22px;">Choose your court and time slot on Courtsite. Rates, peak and off-peak slots, and live availability are all listed there.</p>
+          @if($bookingUrl)
+            <a href="{{ $bookingUrl }}" target="_blank" rel="noopener" class="btn btn-primary">{{ $bookingLabel }} →</a>
+          @endif
+        </div>
+
+        <div class="card reveal" style="--d:.2s">
+          <h3>Opening hours</h3>
+          <p style="margin:12px 0;">Courts</p>
+          <ul class="hours">
+            @foreach($courtHours as $h)
+              <li class="{{ $h->day_of_week === $todayName ? 'today' : '' }}">
+                <span>{{ $h->day_of_week }}</span>
+                <span>{{ $h->is_closed ? 'Closed' : $fmtTime($h->open_time) . ' – ' . $fmtTime($h->close_time) }}</span>
+              </li>
+            @endforeach
+          </ul>
+          @if($cafeHours->isNotEmpty())
+            <p style="margin:24px 0 12px;">Café</p>
+            <p class="note" style="margin:0 0 8px;">{{ $cafeHours->first()->notes }}</p>
+            <ul class="hours">
+              <li><span>Daily</span><span>{{ $fmtTime($cafeHours->first()->open_time) }} – {{ $fmtTime($cafeHours->first()->close_time) }}</span></li>
+            </ul>
+          @endif
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Programmes: full-bleed photo background -->
+  @if($events->isNotEmpty())
+  <section id="programmes" class="bg-photo" style="--bg: url('{{ $progImg }}');">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Programmes</span>
+        <h2 style="color:#fff">Clinics, mixers and tournaments.</h2>
+        <p class="lede">Something for beginners, families and competitive players. Sign up through WhatsApp.</p>
+      </div>
+      <div class="grid-3">
+        @foreach($events as $idx => $event)
+          @php
+            $cta = $event->registration_link ?: ($waNumber ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode('Hi ' . $siteName . ', I would like to register for ' . $event->title . '.') : '#');
+            $when = $event->event_date ? ($event->is_recurring ? 'Every ' . implode(', ', $event->recurrence_days ?? ['Saturday']) : $event->event_date->format('j M Y')) : null;
+            $time = $event->start_time ? $event->start_time->format('g:i A') . ($event->end_time ? ' – ' . $event->end_time->format('g:i A') : '') : null;
+            $venue = $event->location ? trim(str_replace('Pickle Garden PJ —', '', $event->location)) : null;
+          @endphp
+          <article class="card prog reveal" style="--d: {{ $idx * 0.1 }}s">
+            <div class="prog-photo">
+              @if($event->image)<img src="{{ $resolveImg($event->image) }}" alt="{{ $event->title }}" loading="lazy">@endif
+            </div>
+            <div class="prog-body">
+              <span class="chip">{{ $event->audience === 'kids' ? 'Kids' : ($event->is_recurring ? 'Weekly' : 'Tournament') }}</span>
+              <h3>{{ $event->title }}</h3>
+              <p>{{ $event->description }}</p>
+              <dl class="prog-meta">
+                <div><dt>When</dt><dd>{{ $when ?? 'To be announced' }}</dd></div>
+                <div><dt>Time</dt><dd>{{ $time ?? 'To be announced' }}</dd></div>
+                <div><dt>Courts</dt><dd>{{ $venue ?: 'To be announced' }}</dd></div>
+              </dl>
+              <a href="{{ $cta }}" target="_blank" rel="noopener" class="btn btn-primary">Register</a>
+            </div>
+          </article>
+        @endforeach
+      </div>
+    </div>
+  </section>
+  @endif
+
+  <!-- Promotions -->
+  @if($promotions->isNotEmpty())
+  <section id="promotions" style="background: var(--green-950); color:#fff;">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow" style="color:var(--lime)">Offers</span>
+        <h2 style="color:#fff">Current offers</h2>
+      </div>
+      <div class="offers">
+        @foreach($promotions as $idx => $promo)
+          <article class="offer reveal" style="--d: {{ ($idx % 3) * 0.1 }}s">
+            <span class="offer-no">{{ sprintf('%02d', $idx + 1) }}</span>
+            <h3>{{ $promo->title }}</h3>
+            <p>{{ $promo->description }}</p>
+            <div class="offer-foot">
+              <a href="{{ $waNumber ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode('Hi ' . $siteName . ', I would like to ask about the ' . $promo->title . ' offer.') : '#' }}" target="_blank" rel="noopener">Enquire</a>
+              @if($promo->terms_and_conditions)
+                <details>
+                  <summary>Terms</summary>
+                  <p>{{ $promo->terms_and_conditions }}</p>
+                </details>
+              @endif
+            </div>
+          </article>
+        @endforeach
+      </div>
+    </div>
+  </section>
+  @endif
+
+  <!-- Membership: full-bleed photo background, single call to action -->
+  @if($membershipTiers->isNotEmpty())
+  <section id="membership" class="bg-photo" style="--bg: url('{{ $memberImg }}');">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Membership</span>
+        <h2 style="color:#fff">Become a member.</h2>
+        <p class="lede">Members get discounts on court bookings, priority booking windows and club perks. Message us on WhatsApp and we will tell you which membership suits you.</p>
+      </div>
+      <div class="reveal" style="display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="{{ $waNumber ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode('Hi ' . $siteName . ', I would like to become a member.') : '#' }}" target="_blank" rel="noopener" class="btn btn-primary">Become a member</a>
+        <a href="{{ $waNumber ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode('Hi ' . $siteName . ', I have a question about membership.') : '#' }}" target="_blank" rel="noopener" class="btn btn-ghost">WhatsApp us</a>
+      </div>
+    </div>
+  </section>
+  @endif
+
+  <!-- Gallery -->
+  @if($galleryItems->isNotEmpty())
+  <section id="gallery" x-data="{ open: false, src: '', caption: '' }">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Gallery</span>
+        <h2>Inside {{ $siteName }}</h2>
+        <p class="lede">The courts, the café and the people who play here.</p>
+      </div>
+      <div class="gallery">
+        @foreach($galleryItems as $idx => $item)
+          <button type="button" class="reveal" style="--d: {{ ($idx % 3) * 0.08 }}s" @click="open = true; src = '{{ $resolveImg($item->image) }}'; caption = @js($item->caption ?? $siteName)" aria-label="Open photo: {{ $item->caption ?? 'venue photo' }}">
+            <img src="{{ $resolveImg($item->image) }}" alt="{{ $item->caption ?? $siteName . ' venue photo' }}" loading="lazy">
+          </button>
+        @endforeach
+      </div>
+
+      <div class="lightbox" x-show="open" x-cloak @click.self="open = false" @keydown.escape.window="open = false">
+        <button class="lightbox-close" @click="open = false" aria-label="Close">×</button>
+        <div style="text-align:center;">
+          <img :src="src" :alt="caption">
+          <p x-text="caption"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+  @endif
+
+  <!-- Visit: full-bleed photo background -->
+  <section id="visit" class="bg-photo" style="--bg: url('{{ $visitImg }}');">
+    <div class="wrap loc">
+      <div class="reveal">
+        <span class="eyebrow">Visit us</span>
+        <h2 style="color:#fff">Find {{ $siteName }}</h2>
+
+        <dl class="info-rows">
+          <div><dt>Address</dt><dd>{{ $address ?: 'To be confirmed' }}</dd></div>
+          @if($phone)<div><dt>Phone</dt><dd><a href="tel:{{ preg_replace('/\s+/', '', $phone) }}">{{ $phone }}</a></dd></div>@endif
+          @if($waLink)<div><dt>WhatsApp</dt><dd><a href="{{ $waLink }}" target="_blank" rel="noopener">Message the front desk</a></dd></div>@endif
+          <div><dt>Parking</dt><dd>Paid parking next door</dd></div>
+        </dl>
+
+        <div class="btn-row">
+          <a href="{{ $mapUrl }}" target="_blank" rel="noopener" class="btn btn-primary">Open in Google Maps</a>
+          @if($bookingUrl)<a href="{{ $bookingUrl }}" target="_blank" rel="noopener" class="btn btn-ghost">{{ $bookingLabel }}</a>@endif
+        </div>
+      </div>
+
+      <div class="reveal" style="--d:.15s">
+        <div class="card info-card">
+          <h3>Amenities</h3>
+          <ul class="check-list">
+            @foreach(($location?->amenities ?? []) as $amenity)
+              <li>{{ $amenity }}</li>
+            @endforeach
+          </ul>
+          <h3>Court etiquette</h3>
+          <ul class="check-list single">
+            <li>Non-marking court shoes on all courts</li>
+            <li>Check in at the café counter before your slot</li>
+            <li>Bring a paddle or rent one at the desk</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="wrap" style="max-width:820px;">
+      <div class="section-head reveal" style="text-align:center;">
+        <span class="eyebrow">Questions</span>
+        <h2>Frequently asked</h2>
+      </div>
+      <div class="reveal">
+        <details>
+          <summary>How do I book a court?</summary>
+          <p>Book on Courtsite. Choose your court and time, and you get instant confirmation.</p>
+        </details>
+        <details>
+          <summary>Are beginners welcome?</summary>
+          <p>Yes. Pickleball is easy to pick up, and our weekend clinics and mixers welcome all levels.</p>
+        </details>
+        <details>
+          <summary>What are your opening hours?</summary>
+          <p>Courts open daily from 8:00 AM. Monday to Friday close at 1:00 AM, and Wednesday closes at 2:00 AM. See the hours section above for the full schedule.</p>
+        </details>
+        <details>
+          <summary>Can I rent paddles?</summary>
+          <p>Yes. Paddles can be rented at the front desk.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <div class="grid-3">
+        <div>
+          <div class="brand" style="font-size:2rem;">Pickle<span>Garden</span></div>
+          <p style="opacity:.75;margin-top:12px;max-width:340px;">Indoor pickleball courts, a café and a community of players in Seksyen 51A, Petaling Jaya.</p>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="#courts">Courts &amp; rates</a></li>
+            <li><a href="#programmes">Programmes</a></li>
+            <li><a href="#membership">Membership</a></li>
+            <li><a href="#gallery">Gallery</a></li>
+            <li><a href="#visit">Visit us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <ul>
+            @if($phone)<li><a href="tel:{{ preg_replace('/\s+/', '', $phone) }}">{{ $phone }}</a></li>@endif
+            @php $contactEmail = \App\Models\Setting::where('key', 'contact_email')->value('value'); @endphp
+            @if($contactEmail)<li><a href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a></li>@endif
+            @foreach($socialLinks as $link)
+              <li><a href="{{ $link->url }}" target="_blank" rel="noopener">{{ $link->display_name ?? $link->platform }}</a></li>
+            @endforeach
+          </ul>
+        </div>
+      </div>
+      <div class="legal">
+        <span>© {{ date('Y') }} {{ $siteName }}. All rights reserved.</span>
+        <span>{{ $address }}</span>
+      </div>
+    </div>
+  </footer>
+
+  @if($waLink)
+    <a href="{{ $waLink }}" class="wa-float" target="_blank" rel="noopener">WhatsApp us</a>
+  @endif
+
+  <script>
+    // Reveals every .reveal element that is on screen or already scrolled past,
+    // so a fast scroll or a jump from the menu never leaves a section blank.
+    (function () {
+      var pending = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+      var ticking = false;
+      function check() {
+        ticking = false;
+        var limit = window.innerHeight * 1.05;
+        pending = pending.filter(function (el) {
+          if (el.getBoundingClientRect().top < limit) { el.classList.add('in'); return false; }
+          return true;
+        });
+        if (!pending.length) {
+          window.removeEventListener('scroll', onScroll);
+          window.removeEventListener('resize', onScroll);
+        }
+      }
+      function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(check); } }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('hashchange', onScroll);
+      window.addEventListener('load', check);
+      check();
+    })();
+  </script>
+  <script>
+
+    // 3D tilt: photos and cards lean toward the mouse. Mouse devices only.
+    (function () {
+      if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      document.querySelectorAll('.showcase figure, .entrance-photo, .cafe-mosaic div, .prog, .offer').forEach(function (el) {
+        el.classList.add('tilt');
+        el.addEventListener('pointermove', function (e) {
+          var r = el.getBoundingClientRect();
+          var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+          el.style.transform = 'perspective(900px) rotateX(' + (-y * 6).toFixed(2) + 'deg) rotateY(' + (x * 6).toFixed(2) + 'deg)';
+        });
+        el.addEventListener('pointerleave', function () { el.style.transform = ''; });
+      });
+    })();
+  </script>
+</body>
+</html>

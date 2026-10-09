@@ -1,0 +1,340 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Event;
+use App\Models\Member;
+use App\Models\Promotion;
+use App\Models\User;
+use App\Models\GalleryItem;
+use App\Models\OperatingHour;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+
+class AdminController extends Controller
+{
+    public function loginForm()
+    {
+        return view('admin.login');
+    }
+
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'username' => 'required|string',
+            'password' => 'required|string',
+        ]);
+
+        $user = User::where('name', $credentials['username'])
+            ->orWhere('email', $credentials['username'])
+            ->first();
+
+        if ($user && Hash::check($credentials['password'], $user->password)) {
+            $request->session()->put('admin_id', $user->id);
+            return redirect()->route('admin.dashboard');
+        }
+
+        return back()->withErrors(['login' => 'Invalid username or password.']);
+    }
+
+    public function logout(Request $request)
+    {
+        $request->session()->forget('admin_id');
+        return redirect()->route('admin.login');
+    }
+
+    private function guard()
+    {
+        // Logged-out visitors go to the login page instead of a bare 403 error.
+        if (! session('admin_id')) {
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(redirect()->route('admin.login'));
+        }
+    }
+
+    public function dashboard()
+    {
+        $this->guard();
+
+        return view('admin.dashboard', [
+            'recentMembers' => Member::with('tier')->latest()->take(6)->get(),
+            'upcomingEvents' => Event::where('status', 'published')->upcoming()->get()
+                ->sortBy(fn ($event) => $event->nextDate()?->timestamp ?? PHP_INT_MAX)->take(4),
+            'activePromos' => Promotion::where('active', true)->take(4)->get(),
+            'operatingHours' => OperatingHour::orderBy('id', 'asc')->get(),
+            'stats' => [
+                'members' => Member::count(),
+                'events' => Event::where('status', 'published')->count(),
+                'promotions' => Promotion::where('active', true)->count(),
+                'gallery' => GalleryItem::count(),
+            ],
+        ]);
+    }
+
+    public function members(Request $request)
+    {
+        $this->guard();
+
+        $query = Member::with('tier');
+
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('member_no', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('tier_id')) {
+            $query->where('tier_id', $request->input('tier_id'));
+        }
+
+        $members = $query->latest()->get();
+        $tiers = \App\Models\MembershipTier::where('is_active', true)->orderBy('display_order', 'asc')->get();
+
+        return view('admin.members', compact('members', 'tiers'));
+    }
+
+    public function storeMember(Request $request)
+    {
+        $this->guard();
+
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:members,email',
+            'phone' => 'required|string|max:50',
+            'tier_id' => 'nullable|integer|exists:membership_tiers,id',
+            'skill_level' => 'required|in:beginner,intermediate,advanced',
+            'status' => 'required|in:active,pending',
+            'notes' => 'nullable|string|max:1000',
+            'consent' => 'accepted',
+        ], [
+            'consent.accepted' => 'Please confirm the member has agreed to the terms and PDPA notice.',
+        ]);
+
+        $nextId = (Member::max('id') ?? 0) + 1;
+
+        Member::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'tier_id' => $data['tier_id'] ?? null,
+            'skill_level' => $data['skill_level'],
+            'status' => $data['status'],
+            'notes' => $data['notes'] ?? null,
+            'member_no' => 'PG-' . now()->format('Y') . '-' . str_pad($nextId, 4, '0', STR_PAD_LEFT),
+            'preferred_times' => [],
+            'join_date' => now()->toDateString(),
+            'expiry_date' => now()->addYear()->toDateString(),
+            'consent_waiver' => true,
+            'consent_pdpa' => true,
+        ]);
+
+        return redirect()->route('admin.members')->with('success', $data['name'] . ' has been registered as a member.');
+    }
+
+    public function updateMemberStatus(Request $request, $id)
+    {
+        $this->guard();
+
+        $data = $request->validate([
+            'status' => 'required|in:active,pending,expired,suspended',
+        ]);
+
+        $member = Member::findOrFail($id);
+        $member->update(['status' => $data['status']]);
+
+        return redirect()->back()->with('success', $member->name . ' is now ' . $data['status'] . '.');
+    }
+
+    public function events()
+    {
+        $this->guard();
+        $events = Event::orderBy('event_date', 'desc')->get();
+        return view('admin.events', compact('events'));
+    }
+
+    public function promotions()
+    {
+        $this->guard();
+        $promotions = Promotion::orderBy('display_order', 'asc')->orderBy('created_at', 'desc')->get();
+        return view('admin.promotions', compact('promotions'));
+    }
+
+    public function gallery()
+    {
+        $this->guard();
+        $galleryItems = GalleryItem::orderBy('display_order', 'asc')->orderBy('created_at', 'desc')->get();
+        return view('admin.gallery', compact('galleryItems'));
+    }
+
+    public function hours()
+    {
+        $this->guard();
+        // One schedule per facility (courts, café), each listing its own week.
+        $facilities = \App\Models\Facility::whereHas('operatingHours')
+            ->with(['operatingHours' => fn ($q) => $q->orderBy('id')])
+            ->orderBy('id')
+            ->get();
+
+        return view('admin.hours', compact('facilities'));
+    }
+
+    public function storePromotion(Request $request)
+    {
+        $this->guard();
+
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+        ]);
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $this->storeImage($request->file('image'));
+        }
+
+        Promotion::create($data);
+
+        return redirect()->route('admin.promotions')->with('success', 'Promotion added successfully.');
+    }
+
+    public function destroyPromotion($id)
+    {
+        $this->guard();
+        Promotion::destroy($id);
+        return redirect()->route('admin.promotions')->with('success', 'Promotion removed.');
+    }
+
+    public function storeEvent(Request $request)
+    {
+        $this->guard();
+
+        $weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'schedule_type' => 'required|in:once,weekly',
+            'event_date' => 'required_if:schedule_type,once|nullable|date',
+            'recurrence_days' => 'required_if:schedule_type,weekly|array',
+            'recurrence_days.*' => 'in:' . implode(',', $weekdays),
+            'starts_on' => 'nullable|date',
+            'ends_on' => 'nullable|date|after_or_equal:starts_on',
+            'start_time' => 'required|date_format:H:i',
+            'end_time' => 'nullable|date_format:H:i|after:start_time',
+            'location' => 'nullable|string|max:255',
+            'audience' => 'required|in:all,kids,adults,ladies,beginners',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+        ], [
+            'event_date.required_if' => 'Pick the date for a one-off event.',
+            'recurrence_days.required_if' => 'Pick at least one day for a weekly event.',
+            'end_time.after' => 'The end time must be after the start time.',
+        ]);
+
+        $weekly = $data['schedule_type'] === 'weekly';
+        $firstDay = $weekly ? ($data['starts_on'] ?? now()->toDateString()) : $data['event_date'];
+
+        $event = [
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'location' => $data['location'] ?? null,
+            'audience' => $data['audience'],
+            'is_recurring' => $weekly,
+            // Keep the days in calendar order, whatever order they were ticked in.
+            'recurrence_days' => $weekly ? array_values(array_intersect($weekdays, $data['recurrence_days'])) : null,
+            'recurrence_rule' => $weekly ? ['freq' => 'weekly', 'until' => $data['ends_on'] ?? null] : null,
+            'event_date' => $firstDay . ' ' . $data['start_time'],
+            'start_time' => $data['start_time'],
+            'end_time' => $data['end_time'] ?? null,
+            'status' => 'published',
+            'active' => true,
+        ];
+
+        if ($request->hasFile('image')) {
+            $event['image'] = $this->storeImage($request->file('image'));
+        }
+
+        Event::create($event);
+
+        return redirect()->route('admin.events')->with('success', '"' . $data['title'] . '" is now published.');
+    }
+
+    public function toggleEvent($id)
+    {
+        $this->guard();
+
+        $event = Event::findOrFail($id);
+        $event->update(['status' => $event->status === 'published' ? 'hidden' : 'published']);
+
+        return redirect()->route('admin.events')->with('success', '"' . $event->title . '" is now ' . ($event->status === 'published' ? 'shown on the website.' : 'hidden from the website.'));
+    }
+
+    public function destroyEvent($id)
+    {
+        $this->guard();
+        Event::destroy($id);
+        return redirect()->route('admin.events')->with('success', 'Event removed.');
+    }
+
+    public function storeGalleryItem(Request $request)
+    {
+        $this->guard();
+
+        $data = $request->validate([
+            'caption' => 'nullable|string|max:255',
+            'display_order' => 'nullable|integer',
+            'image' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:4096',
+        ]);
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $this->storeImage($request->file('image'));
+        }
+
+        GalleryItem::create($data);
+
+        return redirect()->route('admin.gallery')->with('success', 'Gallery photo added.');
+    }
+
+    public function destroyGalleryItem($id)
+    {
+        $this->guard();
+        GalleryItem::destroy($id);
+        return redirect()->route('admin.gallery')->with('success', 'Gallery photo removed.');
+    }
+
+    public function updateOperatingHours(Request $request)
+    {
+        $this->guard();
+
+        $data = $request->validate([
+            'hours' => 'required|array',
+            'hours.*.id' => 'required|integer|exists:operating_hours,id',
+            'hours.*.open_time' => 'nullable|string',
+            'hours.*.close_time' => 'nullable|string',
+            'hours.*.is_closed' => 'nullable',
+        ]);
+
+        foreach ($data['hours'] as $hourData) {
+            $hour = OperatingHour::findOrFail($hourData['id']);
+            $hour->update([
+                'open_time' => $hourData['open_time'] ?: null,
+                'close_time' => $hourData['close_time'] ?: null,
+                'is_closed' => isset($hourData['is_closed']) && $hourData['is_closed'] == '1',
+            ]);
+        }
+
+        return redirect()->route('admin.hours')->with('success', 'Operating hours updated.');
+    }
+
+    private function storeImage($file): string
+    {
+        $filename = time() . '_' . $file->getClientOriginalName();
+        $file->move(public_path('uploads'), $filename);
+        return $filename;
+    }
+}

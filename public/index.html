@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pickle Garden — Premium Pickleball Club &amp; Café, Malaysia</title>
+  <meta name="description" content="Pickle Garden is a premium pickleball club and café opening in Malaysia. Beautifully designed courts, a café worth lingering in, and a community worth joining. Join the waitlist.">
+  <meta property="og:title" content="Pickle Garden — Courts, coffee, and people worth knowing.">
+  <meta property="og:description" content="The only pickleball club in Malaysia where the design is as good as the game. Opening soon. Join the waitlist.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://picklegarden.my">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #26301f;          /* deep olive ink */
+      --ink-soft: #4a5540;
+      --cream: #f6f2e8;        /* warm cream */
+      --cream-deep: #ede6d6;
+      --clay: #c2673d;         /* terracotta accent */
+      --clay-deep: #a8542e;
+      --leaf: #6f7d54;         /* sage */
+      --line: rgba(38, 48, 31, 0.14);
+      --radius: 20px;
+      --font-display: "Fraunces", Georgia, serif;
+      --font-body: "Outfit", -apple-system, sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--cream);
+      color: var(--ink);
+      line-height: 1.6;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* ---------- Nav ---------- */
+    nav {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(246, 242, 232, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 24px; max-width: 1120px; margin: 0 auto;
+    }
+    .logo {
+      font-family: var(--font-display); font-size: 1.35rem; font-weight: 600;
+      letter-spacing: -0.01em; color: var(--ink); text-decoration: none;
+    }
+    .logo em { font-style: italic; color: var(--clay); }
+    .nav-links { display: flex; gap: 28px; align-items: center; }
+    .nav-links a {
+      color: var(--ink-soft); text-decoration: none; font-size: 0.95rem; font-weight: 500;
+    }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-links a.btn { color: var(--cream); }
+    @media (max-width: 720px) { .nav-links a:not(.btn) { display: none; } }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-block; padding: 14px 28px; border-radius: 100px;
+      font-family: var(--font-body); font-weight: 500; font-size: 1rem;
+      text-decoration: none; cursor: pointer; border: none;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--ink); color: var(--cream); }
+    .btn-primary:hover { background: #1a2216; }
+    .btn-clay { background: var(--clay); color: var(--cream); }
+    .btn-clay:hover { background: var(--clay-deep); }
+    .btn-ghost {
+      background: transparent; color: var(--ink);
+      border: 1.5px solid var(--ink);
+    }
+    .btn-ghost:hover { background: var(--ink); color: var(--cream); }
+
+    .eyebrow {
+      font-size: 0.8rem; font-weight: 600; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--clay);
+    }
+
+    /* ---------- Hero ---------- */
+    header.hero {
+      padding: 96px 0 72px;
+      position: relative; overflow: hidden;
+    }
+    .hero-grid {
+      display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 48px; align-items: center;
+    }
+    @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+    .hero h1 {
+      font-family: var(--font-display); font-weight: 500;
+      font-size: clamp(2.6rem, 5.5vw, 4.2rem);
+      line-height: 1.08; letter-spacing: -0.02em; margin: 20px 0 24px;
+    }
+    .hero h1 em { font-style: italic; color: var(--clay); }
+    .hero p.lead {
+      font-size: 1.2rem; color: var(--ink-soft); max-width: 34em; margin-bottom: 36px;
+      font-weight: 300;
+    }
+    .hero-ctas { display: flex; gap: 14px; flex-wrap: wrap; }
+    .hero-note { margin-top: 18px; font-size: 0.9rem; color: var(--ink-soft); }
+
+    /* Decorative court illustration */
+    .court-art { width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .court-art { max-width: 420px; margin: 0 auto; } }
+
+    /* ---------- Marquee strip ---------- */
+    .strip {
+      background: var(--ink); color: var(--cream);
+      padding: 16px 0; overflow: hidden; white-space: nowrap;
+    }
+    .strip-track {
+      display: inline-block; animation: scroll 30s linear infinite;
+      font-family: var(--font-display); font-size: 1.05rem; font-style: italic;
+    }
+    .strip-track span { margin: 0 32px; opacity: 0.9; }
+    .strip-track .dot { color: var(--clay); font-style: normal; }
+    @keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* ---------- Sections ---------- */
+    section { padding: 88px 0; }
+    .section-head { max-width: 620px; margin-bottom: 56px; }
+    .section-head h2 {
+      font-family: var(--font-display); font-weight: 500;
+      font-size: clamp(2rem, 4vw, 2.9rem); line-height: 1.12;
+      letter-spacing: -0.015em; margin: 14px 0 18px;
+    }
+    .section-head h2 em { font-style: italic; color: var(--clay); }
+    .section-head p { color: var(--ink-soft); font-size: 1.1rem; font-weight: 300; }
+
+    /* Pillars */
+    .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 860px) { .pillars { grid-template-columns: 1fr; } }
+    .pillar {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 36px 30px;
+    }
+    .pillar .num {
+      font-family: var(--font-display); font-style: italic; font-size: 1rem;
+      color: var(--clay); display: block; margin-bottom: 18px;
+    }
+    .pillar h3 {
+      font-family: var(--font-display); font-weight: 600; font-size: 1.45rem;
+      margin-bottom: 12px; letter-spacing: -0.01em;
+    }
+    .pillar p { color: var(--ink-soft); font-size: 0.98rem; }
+
+    /* ---------- Café section ---------- */
+    .cafe { background: var(--cream-deep); }
+    .cafe-grid {
+      display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 56px; align-items: center;
+    }
+    @media (max-width: 860px) { .cafe-grid { grid-template-columns: 1fr; } }
+    .cafe blockquote {
+      font-family: var(--font-display); font-style: italic; font-weight: 500;
+      font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.25; color: var(--ink);
+      border-left: 3px solid var(--clay); padding-left: 24px; margin: 28px 0;
+    }
+    .cafe-points { list-style: none; }
+    .cafe-points li {
+      padding: 18px 0; border-bottom: 1px solid var(--line);
+      display: flex; gap: 16px; align-items: baseline;
+    }
+    .cafe-points li:last-child { border-bottom: none; }
+    .cafe-points .tick { color: var(--clay); font-family: var(--font-display); font-style: italic; }
+    .cafe-points strong { font-weight: 600; }
+    .cafe-points span.desc { color: var(--ink-soft); font-weight: 300; }
+
+    /* ---------- Corporate ---------- */
+    .corporate .card {
+      background: var(--ink); color: var(--cream); border-radius: 28px;
+      padding: 64px 56px; display: grid; grid-template-columns: 1.2fr 0.8fr;
+      gap: 48px; align-items: center;
+    }
+    @media (max-width: 860px) { .corporate .card { grid-template-columns: 1fr; padding: 44px 28px; } }
+    .corporate h2 {
+      font-family: var(--font-display); font-weight: 500;
+      font-size: clamp(1.9rem, 3.6vw, 2.7rem); line-height: 1.14;
+      letter-spacing: -0.015em; margin: 14px 0 18px;
+    }
+    .corporate h2 em { font-style: italic; color: #e0a583; }
+    .corporate p { color: rgba(246, 242, 232, 0.82); font-weight: 300; font-size: 1.05rem; }
+    .corporate .eyebrow { color: #e0a583; }
+    .corp-list { list-style: none; margin-top: 26px; }
+    .corp-list li {
+      padding: 10px 0; font-size: 0.98rem;
+      color: rgba(246, 242, 232, 0.9);
+    }
+    .corp-list li::before { content: "— "; color: #e0a583; }
+    .corp-cta { text-align: center; }
+    .corp-cta .btn { margin-top: 20px; }
+    .corp-cta .big-stat {
+      font-family: var(--font-display); font-style: italic;
+      font-size: 1.3rem; line-height: 1.4;
+    }
+
+    /* ---------- Waitlist ---------- */
+    .waitlist { text-align: center; }
+    .waitlist .section-head { margin-left: auto; margin-right: auto; }
+    .wl-form {
+      display: flex; gap: 12px; max-width: 520px; margin: 0 auto; flex-wrap: wrap;
+      justify-content: center;
+    }
+    .wl-form input {
+      flex: 1; min-width: 260px; padding: 15px 22px; border-radius: 100px;
+      border: 1.5px solid var(--line); background: #fff;
+      font-family: var(--font-body); font-size: 1rem; color: var(--ink);
+      outline: none;
+    }
+    .wl-form input:focus { border-color: var(--ink); }
+    .wl-note { margin-top: 18px; font-size: 0.9rem; color: var(--ink-soft); }
+    .wl-perks {
+      display: flex; gap: 28px; justify-content: center; flex-wrap: wrap;
+      margin-top: 44px; font-size: 0.95rem; color: var(--ink-soft);
+    }
+    .wl-perks span::before { content: "✳ "; color: var(--clay); }
+
+    /* ---------- FAQ ---------- */
+    .faq { background: var(--cream-deep); }
+    .faq-list { max-width: 720px; }
+    .faq details {
+      border-bottom: 1px solid var(--line); padding: 6px 0;
+    }
+    .faq summary {
+      font-family: var(--font-display); font-weight: 600; font-size: 1.15rem;
+      padding: 18px 0; cursor: pointer; list-style: none;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; font-family: var(--font-body); color: var(--clay); font-size: 1.4rem; font-weight: 300; }
+    .faq details[open] summary::after { content: "−"; }
+    .faq details p { padding: 0 0 20px; color: var(--ink-soft); max-width: 56em; }
+
+    /* ---------- Footer ---------- */
+    footer {
+      background: var(--ink); color: rgba(246, 242, 232, 0.7);
+      padding: 56px 0 40px; font-size: 0.92rem;
+    }
+    .footer-grid {
+      display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    footer .logo { color: var(--cream); font-size: 1.5rem; }
+    footer .tagline { margin-top: 10px; font-style: italic; font-family: var(--font-display); }
+    .footer-links { display: flex; gap: 24px; flex-wrap: wrap; }
+    .footer-links a { color: rgba(246, 242, 232, 0.7); text-decoration: none; }
+    .footer-links a:hover { color: var(--cream); }
+    .footer-bottom {
+      margin-top: 40px; padding-top: 24px;
+      border-top: 1px solid rgba(246, 242, 232, 0.15);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 0.85rem; color: rgba(246, 242, 232, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="nav-inner">
+      <a class="logo" href="#">Pickle <em>Garden</em></a>
+      <div class="nav-links">
+        <a href="#club">The Club</a>
+        <a href="#cafe">The Café</a>
+        <a href="#corporate">Team Events</a>
+        <a href="#waitlist" class="btn btn-primary" style="padding: 10px 22px;">Join the waitlist</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">Opening soon · Malaysia</span>
+        <h1>Courts, coffee, and <em>people worth knowing.</em></h1>
+        <p class="lead">Pickle Garden is a premium pickleball club and café — beautifully designed courts, a café worth lingering in, and a game you'll pick up in an hour. Not your average sports hall. Not even close.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
+          <a class="btn btn-ghost" href="#corporate">Plan a team event</a>
+        </div>
+        <p class="hero-note">Founding members get first access to courts, programming, and opening-week play.</p>
+      </div>
+      <div>
+        <!-- Decorative court illustration -->
+        <svg class="court-art" viewBox="0 0 400 460" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stylised illustration of a pickleball court">
+          <rect x="40" y="30" width="320" height="400" rx="24" fill="#6f7d54"/>
+          <rect x="70" y="60" width="260" height="340" rx="8" fill="none" stroke="#f6f2e8" stroke-width="3"/>
+          <line x1="70" y1="230" x2="330" y2="230" stroke="#f6f2e8" stroke-width="5"/>
+          <line x1="70" y1="160" x2="330" y2="160" stroke="#f6f2e8" stroke-width="2.5"/>
+          <line x1="70" y1="300" x2="330" y2="300" stroke="#f6f2e8" stroke-width="2.5"/>
+          <line x1="200" y1="60" x2="200" y2="160" stroke="#f6f2e8" stroke-width="2.5"/>
+          <line x1="200" y1="300" x2="200" y2="400" stroke="#f6f2e8" stroke-width="2.5"/>
+          <circle cx="322" cy="108" r="26" fill="#c2673d"/>
+          <circle cx="314" cy="100" r="3.5" fill="#f6f2e8"/>
+          <circle cx="330" cy="100" r="3.5" fill="#f6f2e8"/>
+          <circle cx="322" cy="116" r="3.5" fill="#f6f2e8"/>
+          <circle cx="306" cy="112" r="3.5" fill="#f6f2e8"/>
+          <circle cx="338" cy="112" r="3.5" fill="#f6f2e8"/>
+          <path d="M60 445c60-24 220-24 280 0" stroke="#c2673d" stroke-width="3" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <div class="strip" aria-hidden="true">
+    <div class="strip-track">
+      <span>Built for the rally after the rally</span><span class="dot">●</span>
+      <span>A game you'll pick up in an hour. A place you'll come back to every week.</span><span class="dot">●</span>
+      <span>The café alone is worth the visit</span><span class="dot">●</span>
+      <span>Where pickleball in Malaysia is done properly</span><span class="dot">●</span>
+      <span>Built for the rally after the rally</span><span class="dot">●</span>
+      <span>A game you'll pick up in an hour. A place you'll come back to every week.</span><span class="dot">●</span>
+      <span>The café alone is worth the visit</span><span class="dot">●</span>
+      <span>Where pickleball in Malaysia is done properly</span><span class="dot">●</span>
+    </div>
+  </div>
+
+  <section id="club">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">The concept</span>
+        <h2>The only pickleball club in Malaysia where the design is as good as <em>the game.</em></h2>
+        <p>Every detail — the courts, the café, the programming — is built to the same premium standard. Come to play. Stay for everything else.</p>
+      </div>
+      <div class="pillars">
+        <div class="pillar">
+          <span class="num">No. 01</span>
+          <h3>The Courts</h3>
+          <p>Purpose-built pickleball courts in a space that's considered, not converted. Proper surfaces, proper lighting, proper atmosphere. Whether it's your first rally or your five-hundredth, it plays — and photographs — beautifully.</p>
+        </div>
+        <div class="pillar">
+          <span class="num">No. 02</span>
+          <h3>The Café</h3>
+          <p>Not a vending machine in a corridor. A proper café — good coffee, food worth ordering twice, and seats you'll actually want to sit in. Come for a match, stay for lunch. Or skip the match entirely.</p>
+        </div>
+        <div class="pillar">
+          <span class="num">No. 03</span>
+          <h3>The Club</h3>
+          <p>Leagues, beginner clinics, social mixers, and a calendar with a pulse. Members aren't renting a court — they're part of something worth belonging to. The most social sport you can pick up right now, done properly.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cafe" id="cafe">
+    <div class="wrap cafe-grid">
+      <div>
+        <span class="eyebrow">The café</span>
+        <blockquote>"The café alone is worth the visit."</blockquote>
+        <p style="color: var(--ink-soft); font-weight: 300;">That's the standard we're building to. If you never pick up a paddle, we still want Pickle Garden to be your favourite spot in the neighbourhood.</p>
+      </div>
+      <ul class="cafe-points">
+        <li><span class="tick">✳</span><span><strong>Coffee taken seriously.</strong> <span class="desc">A bar run by people who care about what's in the cup.</span></span></li>
+        <li><span class="tick">✳</span><span><strong>Food you'd come back for.</strong> <span class="desc">Dine-in worthy, post-game friendly, good enough to be the plan itself.</span></span></li>
+        <li><span class="tick">✳</span><span><strong>Room to linger.</strong> <span class="desc">Courtside seats for watching rallies, quiet corners for staying a while.</span></span></li>
+        <li><span class="tick">✳</span><span><strong>Designed like the rest of the club.</strong> <span class="desc">Because the experience shouldn't end at the baseline.</span></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="corporate" id="corporate">
+    <div class="wrap">
+      <div class="card">
+        <div>
+          <span class="eyebrow">Corporate &amp; group events</span>
+          <h2>Your next team event, <em>sorted.</em></h2>
+          <p>Tired of the same bowling-karaoke-dinner circuit? Pickleball is the rare team activity everyone can actually play — easy to learn, genuinely fun, and social by design. Add a proper café and a space that impresses, and you have a team day people talk about afterwards.</p>
+          <ul class="corp-list">
+            <li>Team bonding sessions with coaching for complete beginners</li>
+            <li>Client entertainment in a space that makes an impression</li>
+            <li>Company wellness programmes and department days out</li>
+            <li>Court hire + food &amp; drinks packages, handled end to end</li>
+          </ul>
+        </div>
+        <div class="corp-cta">
+          <p class="big-stat">"Where we did something different for the team."</p>
+          <a class="btn btn-clay" href="mailto:events@picklegarden.my?subject=Corporate%20event%20enquiry%20—%20Pickle%20Garden">Enquire about team events</a>
+          <p style="margin-top: 16px; font-size: 0.88rem; color: rgba(246,242,232,0.6);">Pre-opening bookings now open — early enquiries get first pick of dates.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="waitlist" id="waitlist">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Before it opens</span>
+        <h2>Be there <em>first.</em></h2>
+        <p>Join the waitlist for first access to courts, founding member perks, and opening-week play. No spam — just the good stuff, when it matters.</p>
+      </div>
+      <form class="wl-form" id="waitlistForm">
+        <input type="email" id="wlEmail" name="email" placeholder="you@email.com" required aria-label="Email address">
+        <button class="btn btn-primary" type="submit">Join the waitlist</button>
+      </form>
+      <p class="wl-note" id="wlNote">We'll only email you about the opening and founding member access.</p>
+      <div class="wl-perks">
+        <span>First access to court bookings</span>
+        <span>Founding member perks</span>
+        <span>Opening-week invitations</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq" id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Questions</span>
+        <h2>Good questions, <em>quick answers.</em></h2>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary>I've never played pickleball. Is this for me?</summary>
+          <p>Especially for you. Pickleball is the easiest racquet sport to pick up — most people are rallying within their first hour. We'll run beginner clinics and social sessions so you're never the odd one out. If you can hold a paddle, you can play.</p>
+        </details>
+        <details>
+          <summary>What exactly is pickleball?</summary>
+          <p>A paddle sport that sits somewhere between tennis, badminton, and table tennis — played on a smaller court with a perforated ball. Lower impact than tennis or badminton, faster to learn than either, and far more social than both. It's the fastest-growing sport in the world for a reason.</p>
+        </details>
+        <details>
+          <summary>When and where are you opening?</summary>
+          <p>We're in fit-out now, and we're keeping the location reveal for when it's worth showing you. Join the waitlist and you'll be the first to know — and the first through the door.</p>
+        </details>
+        <details>
+          <summary>Can my company book the space?</summary>
+          <p>Yes — and you don't have to wait for opening day to lock in a date. We're taking corporate and group enquiries now for team bonding, client entertainment, and wellness events. Email <a href="mailto:events@picklegarden.my" style="color: var(--clay);">events@picklegarden.my</a> and we'll take it from there.</p>
+        </details>
+        <details>
+          <summary>Do I need my own equipment?</summary>
+          <p>No. Paddles and balls will be available at the club, so you can walk in with nothing and play. If you fall for the game (you will), we'll point you to good gear.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <a class="logo" href="#">Pickle <em>Garden</em></a>
+          <p class="tagline">Built for the rally after the rally.</p>
+        </div>
+        <div class="footer-links">
+          <a href="#club">The Club</a>
+          <a href="#cafe">The Café</a>
+          <a href="#corporate">Team Events</a>
+          <a href="#waitlist">Waitlist</a>
+          <a href="mailto:hello@picklegarden.my">hello@picklegarden.my</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Pickle Garden. All rights reserved.</span>
+        <span>picklegarden.my · Malaysia</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Waitlist form: no backend yet, so gracefully hand off to email.
+    // Swap this for a Formspree/Tally/Mailchimp endpoint when one exists —
+    // see README.md in this directory.
+    document.getElementById('waitlistForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = document.getElementById('wlEmail').value;
+      var subject = encodeURIComponent('Waitlist signup — Pickle Garden');
+      var body = encodeURIComponent('Please add me to the Pickle Garden waitlist.\n\nEmail: ' + email);
+      window.location.href = 'mailto:hello@picklegarden.my?subject=' + subject + '&body=' + body;
+      document.getElementById('wlNote').textContent = 'Almost there — send the email that just opened and you’re on the list.';
+    });
+  </script>
+
+</body>
+</html>
