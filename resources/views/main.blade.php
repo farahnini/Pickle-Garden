@@ -479,9 +479,9 @@
       <ul class="nav-links">
         <li><a href="#courts">Courts</a></li>
         <li><a href="#cafe">Café</a></li>
-        <li><a href="#programmes">Programmes</a></li>
-        <li><a href="#membership">Membership</a></li>
-        <li><a href="#gallery">Gallery</a></li>
+        @if($events->isNotEmpty())<li><a href="#programmes">Programmes</a></li>@endif
+        @if($membershipTiers->isNotEmpty())<li><a href="#membership">Membership</a></li>@endif
+        @if($galleryItems->isNotEmpty())<li><a href="#gallery">Gallery</a></li>@endif
         <li><a href="#visit">Visit</a></li>
       </ul>
       <div style="display:flex;gap:10px;align-items:center;">
@@ -494,9 +494,9 @@
     <nav id="mobile-menu" class="mobile-menu" x-show="open" x-cloak @click="open = false" aria-label="Mobile">
       <a href="#courts">Courts</a>
       <a href="#cafe">Café</a>
-      <a href="#programmes">Programmes</a>
-      <a href="#membership">Membership</a>
-      <a href="#gallery">Gallery</a>
+      @if($events->isNotEmpty())<a href="#programmes">Programmes</a>@endif
+      @if($membershipTiers->isNotEmpty())<a href="#membership">Membership</a>@endif
+      @if($galleryItems->isNotEmpty())<a href="#gallery">Gallery</a>@endif
       <a href="#visit">Visit</a>
     </nav>
   </header>
@@ -668,7 +668,7 @@
           </ul>
           @if($cafeHours->isNotEmpty())
             <p style="margin:24px 0 12px;">Café</p>
-            <p class="note" style="margin:0 0 8px;">{{ $cafeHours->first()->notes }}</p>
+            @if($cafeHours->first()->notes)<p class="note" style="margin:0 0 8px;">{{ $cafeHours->first()->notes }}</p>@endif
             <ul class="hours">
               <li><span>Daily</span><span>{{ $fmtTime($cafeHours->first()->open_time) }} – {{ $fmtTime($cafeHours->first()->close_time) }}</span></li>
             </ul>
@@ -888,9 +888,9 @@
           <h4>Explore</h4>
           <ul>
             <li><a href="#courts">Courts &amp; rates</a></li>
-            <li><a href="#programmes">Programmes</a></li>
-            <li><a href="#membership">Membership</a></li>
-            <li><a href="#gallery">Gallery</a></li>
+            @if($events->isNotEmpty())<li><a href="#programmes">Programmes</a></li>@endif
+            @if($membershipTiers->isNotEmpty())<li><a href="#membership">Membership</a></li>@endif
+            @if($galleryItems->isNotEmpty())<li><a href="#gallery">Gallery</a></li>@endif
             <li><a href="#visit">Visit us</a></li>
             <li><a href="{{ route('contact') }}">Ask a question</a></li>
           </ul>

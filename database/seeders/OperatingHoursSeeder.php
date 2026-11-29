@@ -56,7 +56,7 @@ class OperatingHoursSeeder extends Seeder
                         'open_time' => '08:00:00',
                         'close_time' => '23:00:00',
                         'is_closed' => false,
-                        'notes' => 'Kitchen closes at 10:30 PM',
+                        'notes' => null,
                     ]
                 );
             }
