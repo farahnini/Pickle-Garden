@@ -28,7 +28,18 @@ fi
 $COMPOSER install --no-dev --optimize-autoloader --no-interaction
 
 $PHP artisan migrate --force
+# Clear the config cache first so the steps below can read .env.
 $PHP artisan optimize:clear
+
+# Venue reference data, once only, so later admin edits are never overwritten.
+SEEDED_MARKER="storage/app/.live-reference-seeded"
+if [ ! -f "$SEEDED_MARKER" ]; then
+    $PHP artisan db:seed --class=LiveReferenceSeeder --force
+    date > "$SEEDED_MARKER"
+fi
+
+$PHP artisan admin:create-first || echo "WARNING: admin account was not created, see the message above."
+
 $PHP artisan config:cache
 $PHP artisan route:cache || echo "WARNING: route:cache failed, continuing without it."
 $PHP artisan view:cache
