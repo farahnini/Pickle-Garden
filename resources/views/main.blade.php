@@ -404,26 +404,10 @@
     .offer { background: rgba(255, 255, 255, 0.05); border-radius: var(--radius); }
     .menu-row { justify-content: space-between; }
 
-    /* Hero with the hour picker */
-    .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; align-items: center; width: 100%; }
+    /* Hero: copy beside the open-now box */
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: center; width: 100%; }
     .hero h1 { font-size: clamp(3rem, 6vw, 5.2rem); }
     .hero-foot { flex-direction: column; align-items: flex-start; gap: 24px; }
-    .picker { background: rgba(7, 20, 13, 0.86); backdrop-filter: blur(14px); border-radius: var(--radius); padding: 24px; animation: rise 1s var(--ease) .4s both; }
-    .picker-title { font-family: var(--font-display); font-size: 1.3rem; margin-bottom: 14px; }
-    .picker-days { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
-    .picker-days button { flex: 1 0 auto; min-height: 44px; padding: 0 14px; border-radius: var(--radius-chip); border: 0; background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit; font-size: 0.86rem; cursor: pointer; }
-    .picker-days button[aria-pressed="true"] { background: var(--lime); color: var(--green-950); font-weight: 600; }
-    .picker-time { font-family: var(--font-display); font-size: 3rem; line-height: 1.1; margin-top: 10px; }
-    .picker-time small { font-family: var(--font-body); font-size: 0.85rem; color: var(--lime); }
-    .picker input[type="range"] { width: 100%; height: 44px; accent-color: var(--lime); cursor: pointer; }
-    .picker-status { display: grid; gap: 6px; }
-    .picker-status div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 12px; border-radius: var(--radius-chip); background: rgba(255, 255, 255, 0.06); font-size: 0.92rem; }
-    .picker-status dt { color: rgba(255, 255, 255, 0.62); }
-    .picker-status dd { color: rgba(255, 255, 255, 0.72); }
-    .picker-status dd.on { color: var(--lime); font-weight: 600; }
-    .picker-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-    .picker-actions .btn { flex: 1; padding: 12px 14px; font-size: 0.9rem; }
-    .picker-fallback { color: #fff; }
 
     /* Court map: a 44ft court seen from above, drawn as colour blocks, kitchen by the net */
     .court { display: grid; grid-template-columns: 15fr 7fr 7fr 15fr; grid-template-rows: 1fr 1fr; grid-template-areas: "play kitchen look join" "visit kitchen look belong"; gap: 8px; aspect-ratio: 44 / 20; position: relative; }
@@ -442,7 +426,6 @@
 
     @media (max-width: 960px) {
       .hero-grid { grid-template-columns: 1fr; }
-      .picker { max-width: 460px; min-width: 0; }
       .mobile-menu { display: grid; padding: 4px 20px 16px; max-height: calc(100vh - 72px); overflow-y: auto; }
       .mobile-menu a { padding: 12px 0; text-decoration: none; }
     }
@@ -474,7 +457,6 @@
     .zone:focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
     .zone span { opacity: .9; }
     @media (min-width: 641px) { .court { aspect-ratio: 44 / 24; } }
-    .picker-hint { font-size: 0.82rem; color: rgba(255, 255, 255, 0.75); margin-top: 12px; }
     .floor { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 560px; margin: 0 auto; padding: 20px; background: var(--paper-2); border-radius: var(--radius); }
     .floor div { display: grid; place-items: center; align-content: center; min-height: 92px; border-radius: var(--radius-chip); font-weight: 600; text-align: center; }
     .floor-court { grid-column: span 2; margin: 0 18%; background: var(--green-800); color: #fff; }
@@ -483,6 +465,10 @@
     .entrance-photo { aspect-ratio: 3 / 2; }
     .hero-bg img { object-position: center 45%; }
     .hero::after { background: linear-gradient(90deg, rgba(7, 20, 13, 0.86) 0%, rgba(7, 20, 13, 0.42) 55%, rgba(7, 20, 13, 0.15) 100%), linear-gradient(0deg, rgba(7, 20, 13, 0.45) 0%, transparent 35%); }
+    .open-now { background: rgba(7, 20, 13, 0.86); backdrop-filter: blur(14px); border-radius: var(--radius); padding: 24px; display: grid; gap: 8px; animation: rise 1s var(--ease) .4s both; }
+    .open-now-state { font-family: var(--font-display); font-size: 1.8rem; line-height: 1.15; color: var(--lime); }
+    .open-now .btn { margin-top: 12px; }
+    @media (max-width: 960px) { .open-now { max-width: 460px; } }
   </style>
 </head>
 <body>
@@ -535,7 +521,7 @@
           @endif
         </div>
       </div>
-      @include('partials.hour-picker')
+      @include('partials.open-now')
     </div>
   </section>
 
