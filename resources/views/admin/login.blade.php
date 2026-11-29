@@ -5,6 +5,7 @@
 @section('body')
 <div class="login-wrap">
     <div class="login-card">
+        <img src="{{ asset('assets/logo.jpg') }}" alt="" style="width: 72px; height: 72px; border-radius: 50%; display: block; margin: 0 auto 14px;">
         <div class="brand" style="font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; margin-bottom: 6px; text-align: center; justify-content: center;">
             Pickle <em style="color: var(--terracotta); font-style: italic; font-weight: 400;">Garden</em>
         </div>
@@ -26,6 +27,7 @@
                 <label for="password">Password</label>
                 <input type="password" id="password" name="password" placeholder="Enter password" required autocomplete="current-password">
             </div>
+            @include('partials.captcha')
             <button class="btn btn-primary" type="submit" style="width: 100%;">Sign In</button>
         </form>
     </div>

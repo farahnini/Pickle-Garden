@@ -1,11 +1,18 @@
 <?php
 
 use App\Http\Controllers\AdminController;
-use Illuminate\Support\Facades\Route;
-use App\Models\Promotion;
+use App\Http\Controllers\GoogleSignupController;
+use App\Http\Controllers\MemberController;
 use App\Models\Event;
+use App\Models\Facility;
 use App\Models\GalleryItem;
+use App\Models\Location;
+use App\Models\MembershipTier;
+use App\Models\MenuItem;
 use App\Models\OperatingHour;
+use App\Models\Promotion;
+use App\Models\SocialLink;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     $promotions = Promotion::where('active', true)
@@ -25,32 +32,32 @@ Route::get('/', function () {
         ->orderBy('created_at', 'desc')
         ->get();
 
-    $courtFacility = \App\Models\Facility::where('type', 'courts')->first();
-    $cafeFacility = \App\Models\Facility::where('type', 'cafe')->first();
+    $courtFacility = Facility::where('type', 'courts')->first();
+    $cafeFacility = Facility::where('type', 'cafe')->first();
 
-    $courtHours = OperatingHour::when($courtFacility, fn($q) => $q->where('facility_id', $courtFacility->id))
+    $courtHours = OperatingHour::when($courtFacility, fn ($q) => $q->where('facility_id', $courtFacility->id))
         ->orderBy('id', 'asc')
         ->get();
 
-    $cafeHours = OperatingHour::when($cafeFacility, fn($q) => $q->where('facility_id', $cafeFacility->id))
+    $cafeHours = OperatingHour::when($cafeFacility, fn ($q) => $q->where('facility_id', $cafeFacility->id))
         ->orderBy('id', 'asc')
         ->get();
 
     $operatingHours = $courtHours;
 
-    $membershipTiers = \App\Models\MembershipTier::where('is_active', true)
+    $membershipTiers = MembershipTier::where('is_active', true)
         ->orderBy('display_order', 'asc')
         ->get();
 
-    $location = \App\Models\Location::with('facilities')
+    $location = Location::with('facilities')
         ->where('is_primary', true)
         ->first();
 
-    $socialLinks = \App\Models\SocialLink::where('is_visible', true)
+    $socialLinks = SocialLink::where('is_visible', true)
         ->orderBy('display_order', 'asc')
         ->get();
 
-    $menuItems = \App\Models\MenuItem::where('is_available', true)
+    $menuItems = MenuItem::where('is_available', true)
         ->orderBy('display_order', 'asc')
         ->get()
         ->groupBy('category');
@@ -69,38 +76,45 @@ Route::get('/', function () {
     ));
 });
 
+Route::get('/join', [MemberController::class, 'show'])->name('join');
+Route::post('/join', [MemberController::class, 'store'])->middleware('throttle:6,1')->name('members.store');
+Route::get('/auth/google/redirect', [GoogleSignupController::class, 'redirect'])->name('google.redirect');
+Route::get('/auth/google/callback', [GoogleSignupController::class, 'callback'])->name('google.callback');
+
 Route::get('/admin', fn () => redirect()->route('admin.dashboard'));
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [AdminController::class, 'loginForm'])->name('login');
-    Route::post('/login', [AdminController::class, 'login'])->name('login.post');
+    Route::post('/login', [AdminController::class, 'login'])->middleware('throttle:5,1')->name('login.post');
     Route::get('/logout', [AdminController::class, 'logout'])->name('logout');
 
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
-    
+
     // Members & VIP
     Route::get('/members', [AdminController::class, 'members'])->name('members');
     Route::post('/members', [AdminController::class, 'storeMember'])->name('members.store');
     Route::patch('/members/{id}/status', [AdminController::class, 'updateMemberStatus'])->name('members.status');
-    
+
+    Route::get('/members/export', [AdminController::class, 'exportMembers'])->name('members.export');
+
     // Events
     Route::get('/events', [AdminController::class, 'events'])->name('events');
     Route::post('/events', [AdminController::class, 'storeEvent'])->name('events.store');
     Route::delete('/events/{id}', [AdminController::class, 'destroyEvent'])->name('events.destroy');
     Route::patch('/events/{id}/toggle', [AdminController::class, 'toggleEvent'])->name('events.toggle');
-    
+
     // Promotions
     Route::get('/promotions', [AdminController::class, 'promotions'])->name('promotions');
     Route::post('/promotions', [AdminController::class, 'storePromotion'])->name('promotions.store');
     Route::delete('/promotions/{id}', [AdminController::class, 'destroyPromotion'])->name('promotions.destroy');
-    
+
     // Gallery
     Route::get('/gallery', [AdminController::class, 'gallery'])->name('gallery');
     Route::post('/gallery', [AdminController::class, 'storeGalleryItem'])->name('gallery.store');
     Route::delete('/gallery/{id}', [AdminController::class, 'destroyGalleryItem'])->name('gallery.destroy');
-    
+
     // Hours & Schedule
     Route::get('/hours', [AdminController::class, 'hours'])->name('hours');
     Route::put('/hours', [AdminController::class, 'updateOperatingHours'])->name('hours.update');
+    Route::put('/announcement', [AdminController::class, 'updateAnnouncement'])->name('announcement.update');
 });
-

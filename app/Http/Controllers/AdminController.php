@@ -3,17 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
-use App\Models\Member;
-use App\Models\Promotion;
-use App\Models\User;
+use App\Models\Facility;
 use App\Models\GalleryItem;
+use App\Models\Member;
+use App\Models\MembershipTier;
 use App\Models\OperatingHour;
+use App\Models\Promotion;
+use App\Models\Setting;
+use App\Models\User;
+use App\Rules\Captcha;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 
 class AdminController extends Controller
 {
+    private const ADMIN_ROLES = ['super_admin', 'admin', 'staff'];
+
     public function loginForm()
     {
         return view('admin.login');
@@ -24,14 +30,18 @@ class AdminController extends Controller
         $credentials = $request->validate([
             'username' => 'required|string',
             'password' => 'required|string',
+            'captcha' => ['required', new Captcha],
         ]);
 
         $user = User::where('name', $credentials['username'])
             ->orWhere('email', $credentials['username'])
             ->first();
 
-        if ($user && Hash::check($credentials['password'], $user->password)) {
+        // Members have accounts too; only staff roles may enter the admin.
+        if ($user && Hash::check($credentials['password'], $user->password) && in_array($user->role, self::ADMIN_ROLES, true)) {
+            $request->session()->regenerate();
             $request->session()->put('admin_id', $user->id);
+
             return redirect()->route('admin.dashboard');
         }
 
@@ -41,14 +51,15 @@ class AdminController extends Controller
     public function logout(Request $request)
     {
         $request->session()->forget('admin_id');
+
         return redirect()->route('admin.login');
     }
 
     private function guard()
     {
         // Logged-out visitors go to the login page instead of a bare 403 error.
-        if (! session('admin_id')) {
-            throw new \Illuminate\Http\Exceptions\HttpResponseException(redirect()->route('admin.login'));
+        if (! session('admin_id') || ! User::whereKey(session('admin_id'))->whereIn('role', self::ADMIN_ROLES)->exists()) {
+            throw new HttpResponseException(redirect()->route('admin.login'));
         }
     }
 
@@ -57,6 +68,7 @@ class AdminController extends Controller
         $this->guard();
 
         return view('admin.dashboard', [
+            'pendingMembers' => Member::where('status', 'pending')->count(),
             'recentMembers' => Member::with('tier')->latest()->take(6)->get(),
             'upcomingEvents' => Event::where('status', 'published')->upcoming()->get()
                 ->sortBy(fn ($event) => $event->nextDate()?->timestamp ?? PHP_INT_MAX)->take(4),
@@ -87,12 +99,16 @@ class AdminController extends Controller
             });
         }
 
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
         if ($request->filled('tier_id')) {
             $query->where('tier_id', $request->input('tier_id'));
         }
 
         $members = $query->latest()->get();
-        $tiers = \App\Models\MembershipTier::where('is_active', true)->orderBy('display_order', 'asc')->get();
+        $tiers = MembershipTier::where('is_active', true)->orderBy('display_order', 'asc')->get();
 
         return view('admin.members', compact('members', 'tiers'));
     }
@@ -124,7 +140,7 @@ class AdminController extends Controller
             'skill_level' => $data['skill_level'],
             'status' => $data['status'],
             'notes' => $data['notes'] ?? null,
-            'member_no' => 'PG-' . now()->format('Y') . '-' . str_pad($nextId, 4, '0', STR_PAD_LEFT),
+            'member_no' => 'PG-'.now()->format('Y').'-'.str_pad($nextId, 4, '0', STR_PAD_LEFT),
             'preferred_times' => [],
             'join_date' => now()->toDateString(),
             'expiry_date' => now()->addYear()->toDateString(),
@@ -132,7 +148,7 @@ class AdminController extends Controller
             'consent_pdpa' => true,
         ]);
 
-        return redirect()->route('admin.members')->with('success', $data['name'] . ' has been registered as a member.');
+        return redirect()->route('admin.members')->with('success', $data['name'].' has been registered as a member.');
     }
 
     public function updateMemberStatus(Request $request, $id)
@@ -146,13 +162,14 @@ class AdminController extends Controller
         $member = Member::findOrFail($id);
         $member->update(['status' => $data['status']]);
 
-        return redirect()->back()->with('success', $member->name . ' is now ' . $data['status'] . '.');
+        return redirect()->back()->with('success', $member->name.' is now '.$data['status'].'.');
     }
 
     public function events()
     {
         $this->guard();
         $events = Event::orderBy('event_date', 'desc')->get();
+
         return view('admin.events', compact('events'));
     }
 
@@ -160,6 +177,7 @@ class AdminController extends Controller
     {
         $this->guard();
         $promotions = Promotion::orderBy('display_order', 'asc')->orderBy('created_at', 'desc')->get();
+
         return view('admin.promotions', compact('promotions'));
     }
 
@@ -167,6 +185,7 @@ class AdminController extends Controller
     {
         $this->guard();
         $galleryItems = GalleryItem::orderBy('display_order', 'asc')->orderBy('created_at', 'desc')->get();
+
         return view('admin.gallery', compact('galleryItems'));
     }
 
@@ -174,12 +193,53 @@ class AdminController extends Controller
     {
         $this->guard();
         // One schedule per facility (courts, café), each listing its own week.
-        $facilities = \App\Models\Facility::whereHas('operatingHours')
+        $facilities = Facility::whereHas('operatingHours')
             ->with(['operatingHours' => fn ($q) => $q->orderBy('id')])
             ->orderBy('id')
             ->get();
 
-        return view('admin.hours', compact('facilities'));
+        return view('admin.hours', [
+            'facilities' => $facilities,
+            'announcement' => Setting::get('announcement_banner_text'),
+            'announcementOn' => Setting::get('announcement_banner_enabled') === 'true',
+        ]);
+    }
+
+    public function updateAnnouncement(Request $request)
+    {
+        $this->guard();
+
+        $data = $request->validate(['announcement' => 'nullable|string|max:200']);
+
+        Setting::set('announcement_banner_text', $data['announcement'] ?? '', 'announcement');
+        Setting::set('announcement_banner_enabled', $request->boolean('enabled') ? 'true' : 'false', 'announcement');
+
+        return redirect()->route('admin.hours')->with('success', 'Website notice saved.');
+    }
+
+    public function exportMembers()
+    {
+        $this->guard();
+
+        // A leading =, +, - or @ would run as a formula when the file is opened in a spreadsheet.
+        $safe = fn ($value) => preg_match('/^[=+\-@\t\r]/', (string) $value) ? "'".$value : (string) $value;
+
+        return response()->streamDownload(function () use ($safe) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Member no.', 'Name', 'Email', 'Phone', 'Tier', 'Status', 'Joined'], escape: '');
+            foreach (Member::with('tier')->orderBy('id')->lazy() as $member) {
+                fputcsv($out, array_map($safe, [
+                    $member->member_no,
+                    $member->name,
+                    $member->email,
+                    $member->phone,
+                    $member->tier?->name,
+                    $member->status,
+                    ($member->join_date ?? $member->created_at)?->toDateString(),
+                ]), escape: '');
+            }
+            fclose($out);
+        }, 'pickle-garden-members-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv']);
     }
 
     public function storePromotion(Request $request)
@@ -207,6 +267,7 @@ class AdminController extends Controller
     {
         $this->guard();
         Promotion::destroy($id);
+
         return redirect()->route('admin.promotions')->with('success', 'Promotion removed.');
     }
 
@@ -222,7 +283,7 @@ class AdminController extends Controller
             'schedule_type' => 'required|in:once,weekly',
             'event_date' => 'required_if:schedule_type,once|nullable|date',
             'recurrence_days' => 'required_if:schedule_type,weekly|array',
-            'recurrence_days.*' => 'in:' . implode(',', $weekdays),
+            'recurrence_days.*' => 'in:'.implode(',', $weekdays),
             'starts_on' => 'nullable|date',
             'ends_on' => 'nullable|date|after_or_equal:starts_on',
             'start_time' => 'required|date_format:H:i',
@@ -248,7 +309,7 @@ class AdminController extends Controller
             // Keep the days in calendar order, whatever order they were ticked in.
             'recurrence_days' => $weekly ? array_values(array_intersect($weekdays, $data['recurrence_days'])) : null,
             'recurrence_rule' => $weekly ? ['freq' => 'weekly', 'until' => $data['ends_on'] ?? null] : null,
-            'event_date' => $firstDay . ' ' . $data['start_time'],
+            'event_date' => $firstDay.' '.$data['start_time'],
             'start_time' => $data['start_time'],
             'end_time' => $data['end_time'] ?? null,
             'status' => 'published',
@@ -261,7 +322,7 @@ class AdminController extends Controller
 
         Event::create($event);
 
-        return redirect()->route('admin.events')->with('success', '"' . $data['title'] . '" is now published.');
+        return redirect()->route('admin.events')->with('success', '"'.$data['title'].'" is now published.');
     }
 
     public function toggleEvent($id)
@@ -271,13 +332,14 @@ class AdminController extends Controller
         $event = Event::findOrFail($id);
         $event->update(['status' => $event->status === 'published' ? 'hidden' : 'published']);
 
-        return redirect()->route('admin.events')->with('success', '"' . $event->title . '" is now ' . ($event->status === 'published' ? 'shown on the website.' : 'hidden from the website.'));
+        return redirect()->route('admin.events')->with('success', '"'.$event->title.'" is now '.($event->status === 'published' ? 'shown on the website.' : 'hidden from the website.'));
     }
 
     public function destroyEvent($id)
     {
         $this->guard();
         Event::destroy($id);
+
         return redirect()->route('admin.events')->with('success', 'Event removed.');
     }
 
@@ -304,6 +366,7 @@ class AdminController extends Controller
     {
         $this->guard();
         GalleryItem::destroy($id);
+
         return redirect()->route('admin.gallery')->with('success', 'Gallery photo removed.');
     }
 
@@ -333,8 +396,9 @@ class AdminController extends Controller
 
     private function storeImage($file): string
     {
-        $filename = time() . '_' . $file->getClientOriginalName();
+        $filename = $file->hashName();
         $file->move(public_path('uploads'), $filename);
+
         return $filename;
     }
 }

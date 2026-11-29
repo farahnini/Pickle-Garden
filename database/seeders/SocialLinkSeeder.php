@@ -32,14 +32,14 @@ class SocialLinkSeeder extends Seeder
                 'url' => 'https://www.facebook.com/picklegardenmy',
                 'display_name' => 'Pickle Garden Malaysia',
                 'display_order' => 3,
-                'is_visible' => true,
+                'is_visible' => false,
             ],
             [
                 'platform' => 'tiktok',
                 'url' => 'https://www.tiktok.com/@picklegarden',
                 'display_name' => '@picklegarden',
                 'display_order' => 4,
-                'is_visible' => true,
+                'is_visible' => false,
             ],
         ];
 

@@ -17,49 +17,44 @@
     $now = \Carbon\Carbon::now($tz);
     $todayName = $now->format('l');
 
-    // Is a court slot open right now? Handles ranges that run past midnight (e.g. 08:00 to 01:00).
-    $openNow = false;
-    $todayHours = collect($courtHours ?? [])->firstWhere('day_of_week', $todayName);
-    $yesterdayHours = collect($courtHours ?? [])->firstWhere('day_of_week', $now->copy()->subDay()->format('l'));
-    if ($todayHours && ! $todayHours->is_closed && $todayHours->open_time && $todayHours->close_time) {
-        $open = \Carbon\Carbon::parse($todayHours->open_time, $tz);
-        $close = \Carbon\Carbon::parse($todayHours->close_time, $tz);
-        if ($close->lessThanOrEqualTo($open)) { $close->addDay(); }
-        if ($now->between($open, $close)) { $openNow = true; }
-    }
-    if (! $openNow && $yesterdayHours && ! $yesterdayHours->is_closed && $yesterdayHours->open_time && $yesterdayHours->close_time) {
-        $open = \Carbon\Carbon::parse($yesterdayHours->open_time, $tz)->subDay();
-        $close = \Carbon\Carbon::parse($yesterdayHours->close_time, $tz);
-        if ($close->lessThanOrEqualTo($open)) { $close->addDay(); }
-        if ($now->between($open, $close)) { $openNow = true; }
-    }
-
-    $resolveImg = function ($path) {
+    // Prefer the web-sized copy in assets/web; the original stays as the fallback.
+    $small = fn ($p) => asset(file_exists(public_path('assets/web/' . $p)) ? 'assets/web/' . $p : 'assets/' . $p);
+    $resolveImg = function ($path) use ($small) {
         if (! $path) return null;
         if (str_starts_with($path, 'http')) return $path;
-        if (str_starts_with($path, 'assets/')) return asset($path);
-        if (file_exists(public_path('assets/' . $path))) return asset('assets/' . $path);
-        if (file_exists(public_path('assets/gallery/' . $path))) return asset('assets/gallery/' . $path);
+        if (str_starts_with($path, 'assets/')) return $small(substr($path, 7));
+        if (file_exists(public_path('assets/' . $path))) return $small($path);
+        if (file_exists(public_path('assets/gallery/' . $path))) return $small('gallery/' . $path);
         return asset('uploads/' . $path);
     };
     // Pick a specific gallery photo for a full-bleed background, falling back to the first photo.
     $photo = fn ($name) => $resolveImg(optional($galleryItems->firstWhere('image', $name))->image ?? optional($galleryItems->first())->image);
     // Venue photos from public/assets, used for the hero, court showcase and entrance sections.
-    $asset = fn ($p) => file_exists(public_path('assets/' . $p)) ? asset('assets/' . $p) : null;
-    $heroImg = $asset('gallery/branding/branding-85.jpg') ?: $photo('exterior-night.jpeg');
-    $courtWide = $asset('gallery/action/action-32.jpg');
-    $courtA = $asset('gallery/branding/branding-82.jpg');
-    $courtB = $asset('gallery/branding/branding-87.jpg');
-    $entranceImg = $asset('poster-experience-lounge.jpeg');
+    $asset = fn ($p) => file_exists(public_path('assets/' . $p)) ? $small($p) : null;
+    // Full-width spots only use a photo that is sharp enough, so a small upload never looks blurry.
+    $hd = fn ($p) => file_exists(public_path('assets/' . $p)) && getimagesize(public_path('assets/' . $p))[0] >= 1200 ? asset('assets/' . $p) : null;
+    $heroImg = $hd('venue/courts-hall.webp') ?: $asset('gallery/branding/branding-85.jpg');
+    $courtWide = $asset('gallery/branding/branding-83.jpg');
+    $courtA = $asset('gallery/branding/branding-86.jpg');
+    $courtB = $asset('gallery/branding/branding-84.jpg');
+    $entranceImg = $asset('venue/entrance.jpg');
     $courtyardImg = $asset('gallery/garden/garden-63.jpg');
     $loungeImg = $asset('gallery/branding/branding-91.jpg');
     $cafeLatte = $asset('gallery/garden/garden-68.jpg');
     $cafeFriends = $asset('gallery/garden/garden-73.jpg');
     $cafeDrinks = $asset('gallery/action/action-29.jpg');
     $menuItems = $menuItems ?? collect();
-    $progImg = $photo('garden-path-night.jpeg');
-    $memberImg = $photo('courts-02.jpg') ?: $photo('paddles-and-balls-net.jpeg');
-    $visitImg = $photo('exterior-daylight.jpeg');
+    $progImg = $asset('gallery/branding/branding-87.jpg');
+    $memberImg = $hd('venue/flatlay.jpg') ?: $asset('gallery/courts/courts-03.jpg');
+    $visitImg = $asset('gallery/cafe/cafe-50.jpg');
+    $afterPlay = array_filter([
+        'The changing room' => $asset('gallery/facilities/facilities-36.jpg'),
+        'The player lounge' => $asset('gallery/gear/gear-17.jpg'),
+        'Something cold' => $asset('gallery/action/action-30.jpg'),
+        'Paddles and balls' => $asset('venue/paddle-box.jpg'),
+    ]);
+    $announcement = \App\Models\Setting::get('announcement_banner_enabled') === 'true'
+        ? \App\Models\Setting::get('announcement_banner_text') : null;
     $fmtTime = fn ($t) => $t ? \Carbon\Carbon::parse($t)->format('g:i A') : null;
     $todayCafe = $cafeHours->firstWhere('day_of_week', $todayName);
   @endphp
@@ -71,6 +66,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="{{ url('/') }}">
   @if($heroImg)<meta property="og:image" content="{{ $heroImg }}">@endif
+  <link rel="icon" href="{{ asset('assets/logo.jpg') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -125,8 +121,6 @@
     @keyframes drift { from { transform: scale(1.08) translate3d(0, 0, 0); } to { transform: scale(1.14) translate3d(-1.5%, -1%, 0); } }
     @keyframes rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(216, 178, 106, 0.55); } 70% { box-shadow: 0 0 0 10px rgba(216, 178, 106, 0); } 100% { box-shadow: 0 0 0 0 rgba(216, 178, 106, 0); } }
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 24px; border-radius: var(--radius-btn); font-weight: 600; font-size: 0.95rem; text-decoration: none; border: 1.5px solid transparent; cursor: pointer; transition: transform .3s var(--ease), background .3s ease, box-shadow .3s ease, color .3s ease; }
     .btn:hover { transform: translateY(-2px); }
@@ -150,9 +144,7 @@
     .brand span { color: var(--lime); font-style: italic; font-weight: 500; }
     .nav-links { display: flex; gap: 28px; list-style: none; }
     .nav-links a { text-decoration: none; font-size: 0.92rem; opacity: 0.82; position: relative; }
-    .nav-links a::after { content: ""; position: absolute; left: 0; bottom: -6px; width: 0; height: 1.5px; background: var(--lime); transition: width .35s var(--ease); }
     .nav-links a:hover { opacity: 1; }
-    .nav-links a:hover::after { width: 100%; }
     .topbar .btn { padding: 10px 18px; font-size: 0.88rem; }
     .menu-toggle { display: none; background: none; border: 0; color: #fff; font-size: 1.6rem; cursor: pointer; }
 
@@ -164,19 +156,12 @@
     @keyframes kenburns { from { transform: scale(1.02); } to { transform: scale(1.12) translate3d(-1.5%, -1%, 0); } }
     .hero h1 { font-size: clamp(2.8rem, 6.4vw, 5rem); margin-bottom: 22px; line-height: 1.04; }
     .hero h1 em { color: var(--lime); font-style: italic; font-weight: 500; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: #7a8a7e; }
-    .dot.on { background: #d8b26a; animation: pulse 2s infinite; }
     .hero-text > * { animation: rise 1s var(--ease) both; }
     .hero-text > *:nth-child(1) { animation-delay: .05s; }
     .hero-text > *:nth-child(2) { animation-delay: .15s; }
     .hero-text > *:nth-child(3) { animation-delay: .25s; }
     .hero-text > *:nth-child(4) { animation-delay: .35s; }
     .hero-text > *:nth-child(5) { animation-delay: .45s; }
-
-    /* Marquee strip */
-    .marquee { background: var(--green-950); color: var(--lime); overflow: hidden; white-space: nowrap; padding: 18px 0; border-top: 1px solid rgba(216, 178, 106, 0.25); border-bottom: 1px solid rgba(216, 178, 106, 0.25); }
-    .marquee-track { display: inline-flex; gap: 48px; animation: marquee 30s linear infinite; font-weight: 600; font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
-    .marquee-track span::after { content: "•"; margin-left: 48px; opacity: .5; }
 
     /* Cards */
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
@@ -281,29 +266,20 @@
       .offer:last-child:nth-child(3n + 1), .offer:last-child:nth-child(3n + 2) { grid-column: auto; }
       .offer:last-child:nth-child(odd) { grid-column: span 2; }
     }
-    @media (max-width: 640px) { .offers { grid-template-columns: 1fr; } .offer { min-height: 0; } }
+    @media (max-width: 640px) { .offers { grid-template-columns: 1fr; } .offer { min-height: 0; } .offers .offer:last-child { grid-column: auto; } }
 
     /* Hero copy: plain-spoken, one hand-drawn underline, one action */
     .hero { align-items: center; min-height: 82vh; min-height: 82svh; padding: 130px 0 110px; }
     .hero-human { width: 100%; }
     .hero-where { font-size: 0.95rem; color: rgba(255, 255, 255, 0.72); margin-bottom: 18px; }
-    .hero-where::before { content: ""; display: inline-block; width: 28px; height: 1px; background: var(--lime); vertical-align: middle; margin-right: 12px; }
     .hero h1 { font-size: clamp(3rem, 7.4vw, 6.2rem); line-height: 0.98; letter-spacing: -0.025em; font-weight: 600; max-width: 11.5ch; margin-bottom: 0; }
-    .scribble { position: relative; white-space: nowrap; }
-    .scribble svg { position: absolute; left: -2%; bottom: -0.16em; width: 104%; height: 0.32em; overflow: visible; }
-    .scribble path { fill: none; stroke: var(--lime); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 300; stroke-dashoffset: 300; animation: scribble 1.1s cubic-bezier(.6, .1, .3, 1) 0.9s forwards; vector-effect: non-scaling-stroke; }
-    @keyframes scribble { to { stroke-dashoffset: 0; } }
     .hero-foot { display: flex; align-items: flex-end; gap: 56px; flex-wrap: wrap; margin-top: 36px; }
     .hero-note { max-width: 400px; font-size: 1.05rem; line-height: 1.65; color: rgba(255, 255, 255, 0.82); margin: 0; }
     .hero-book { color: #fff; text-decoration: none; font-weight: 600; font-size: 1.05rem; padding-bottom: 6px; border-bottom: 2px solid var(--lime); transition: color .3s ease, padding .3s var(--ease); }
     .hero-book:hover { color: var(--lime); padding-bottom: 10px; }
-    .hero-sign { position: absolute; left: 0; right: 0; bottom: 36px; max-width: 1180px; margin: 0 auto; padding: 0 20px; font-size: 0.88rem; color: rgba(255, 255, 255, 0.66); z-index: 1; animation: fadeIn 1.2s ease 1.2s both; }
-    .hero-sign .dot { display: inline-block; margin-right: 10px; vertical-align: middle; }
-    .hero-caption { position: absolute; right: 18px; bottom: 36px; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 0.7rem; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.45); z-index: 1; }
     @media (max-width: 640px) {
       .hero { padding-bottom: 96px; }
       .hero-foot { margin-top: 28px; gap: 24px; }
-      .hero-caption { display: none; }
     }
 
 
@@ -359,12 +335,10 @@
     .entrance-photo { position: relative; border-radius: var(--radius); overflow: hidden; aspect-ratio: 1 / 1; box-shadow: var(--shadow); }
     .entrance-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
     .entrance-photo:hover img { transform: scale(1.05); }
-    .entrance-photo::after { content: ""; position: absolute; inset: 14px; border: 1px solid rgba(216, 178, 106, 0.55); border-radius: 8px; pointer-events: none; }
     .entrance-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 30px; }
     .entrance-duo div { border-radius: var(--radius); overflow: hidden; aspect-ratio: 1 / 1; }
     .entrance-duo img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease); }
     .entrance-duo div:hover img { transform: scale(1.06); }
-    .gold-rule { width: 56px; height: 1px; background: var(--clay); margin: 22px 0; }
 
     /* Café: text and hours beside a photo mosaic */
     .cafe { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: center; }
@@ -378,7 +352,6 @@
     .menu-cat { margin-top: 22px; }
     .menu-cat h4 { font-family: var(--font-display); font-weight: 500; font-size: 1.15rem; color: var(--lime); margin-bottom: 8px; }
     .menu-row { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; font-size: 0.95rem; }
-    .menu-row .dots { flex: 1; border-bottom: 1px dotted rgba(216, 178, 106, 0.4); transform: translateY(-4px); }
     .menu-row small { display: block; color: rgba(255, 255, 255, 0.6); font-size: 0.84rem; }
 
     @media (max-width: 960px) {
@@ -422,13 +395,101 @@
       *, *::before, *::after { animation: none !important; transition: none !important; }
       .js .reveal { opacity: 1; transform: none; }
     }
+    /* No lines: rows and blocks are separated by space and soft fills */
+    .info-rows, .info-rows div, .cafe-hours, .hours li, .rates th, .rates td, .rates, .legal, .prog-meta, .offers, .offer, details, .card { border: 0; }
+    .hero-book { border: 0; text-decoration: none; }
+    .info-rows a, .offer-foot > a { border: 0; }
+    .rates tbody tr:nth-child(even) { background: var(--paper); }
+    .offers { gap: 14px; }
+    .offer { background: rgba(255, 255, 255, 0.05); border-radius: var(--radius); }
+    .menu-row { justify-content: space-between; }
+
+    /* Hero with the hour picker */
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; align-items: center; width: 100%; }
+    .hero h1 { font-size: clamp(3rem, 6vw, 5.2rem); }
+    .hero-foot { flex-direction: column; align-items: flex-start; gap: 24px; }
+    .picker { background: rgba(7, 20, 13, 0.86); backdrop-filter: blur(14px); border-radius: var(--radius); padding: 24px; animation: rise 1s var(--ease) .4s both; }
+    .picker-title { font-family: var(--font-display); font-size: 1.3rem; margin-bottom: 14px; }
+    .picker-days { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
+    .picker-days button { flex: 1 0 auto; min-height: 44px; padding: 0 14px; border-radius: var(--radius-chip); border: 0; background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit; font-size: 0.86rem; cursor: pointer; }
+    .picker-days button[aria-pressed="true"] { background: var(--lime); color: var(--green-950); font-weight: 600; }
+    .picker-time { font-family: var(--font-display); font-size: 3rem; line-height: 1.1; margin-top: 10px; }
+    .picker-time small { font-family: var(--font-body); font-size: 0.85rem; color: var(--lime); }
+    .picker input[type="range"] { width: 100%; height: 44px; accent-color: var(--lime); cursor: pointer; }
+    .picker-status { display: grid; gap: 6px; }
+    .picker-status div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 12px; border-radius: var(--radius-chip); background: rgba(255, 255, 255, 0.06); font-size: 0.92rem; }
+    .picker-status dt { color: rgba(255, 255, 255, 0.62); }
+    .picker-status dd { color: rgba(255, 255, 255, 0.72); }
+    .picker-status dd.on { color: var(--lime); font-weight: 600; }
+    .picker-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .picker-actions .btn { flex: 1; padding: 12px 14px; font-size: 0.9rem; }
+    .picker-fallback { color: #fff; }
+
+    /* Court map: a 44ft court seen from above, drawn as colour blocks, kitchen by the net */
+    .court { display: grid; grid-template-columns: 15fr 7fr 7fr 15fr; grid-template-rows: 1fr 1fr; grid-template-areas: "play kitchen look join" "visit kitchen look belong"; gap: 8px; aspect-ratio: 44 / 20; position: relative; }
+    .zone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px; text-align: center; text-decoration: none; border-radius: var(--radius); background: var(--green-800); color: #fff; transition: background .3s ease, color .3s ease; }
+    .zone strong { font-family: var(--font-display); font-size: clamp(1.05rem, 2.2vw, 1.7rem); font-weight: 600; line-height: 1.15; }
+    .zone span { font-size: 0.85rem; opacity: .75; }
+    .zone:hover, .zone:focus-visible { background: var(--lime); color: var(--green-950); }
+    .zone-play { grid-area: play; } .zone-visit { grid-area: visit; } .zone-join { grid-area: join; } .zone-belong { grid-area: belong; }
+    .zone-kitchen { grid-area: kitchen; background: #7a4a30; }
+    .zone-look { grid-area: look; background: #7a4a30; }
+
+    /* Mobile menu and bottom action bar */
+    .mobile-menu { display: none; }
+    .action-bar { display: none; }
+    section[id] { scroll-margin-top: 72px; }
+
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .picker { max-width: 460px; min-width: 0; }
+      .mobile-menu { display: grid; padding: 4px 20px 16px; max-height: calc(100vh - 72px); overflow-y: auto; }
+      .mobile-menu a { padding: 12px 0; text-decoration: none; }
+    }
+    @media (min-width: 961px) { .mobile-menu { display: none !important; } }
+    @media (max-width: 640px) {
+      .court { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-template-areas: "play visit" "kitchen look" "join belong"; grid-auto-rows: 120px; aspect-ratio: auto; }
+      .wa-float { display: none; }
+      .action-bar { display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(7, 20, 13, 0.96); }
+      .action-bar .btn { flex: 1; padding: 12px; }
+      footer { padding-bottom: 104px; }
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; }
+    .brand img { border-radius: 50%; }
+    .notice { position: absolute; top: 72px; left: 0; right: 0; z-index: 40; background: var(--lime); color: var(--green-950); text-align: center; padding: 8px 16px; font-size: 0.88rem; font-weight: 500; }
+    .notice + .hero { padding-top: 170px; }
+    .entrance-photo { aspect-ratio: 4 / 5; }
+    .after-play { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .after-play figure { border-radius: var(--radius); overflow: hidden; position: relative; aspect-ratio: 3 / 4; }
+    .after-play img { width: 100%; height: 100%; object-fit: cover; }
+    .after-play figcaption { position: absolute; left: 12px; bottom: 12px; background: rgba(7, 20, 13, 0.85); color: #fff; padding: 6px 12px; border-radius: var(--radius-chip); font-size: 0.86rem; }
+    @media (max-width: 760px) { .after-play { grid-template-columns: 1fr 1fr; } .brand { font-size: 1.25rem; } }
+    .rate-days { font-weight: 600; margin: 14px 0 0; }
+    .card p.rate-days { color: var(--ink); }
+    .zone { position: relative; overflow: hidden; isolation: isolate; justify-content: flex-end; }
+    .zone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .8s var(--ease); }
+    .zone::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(7, 20, 13, 0.88) 0%, rgba(7, 20, 13, 0.25) 55%, transparent 100%); }
+    .zone:hover, .zone:focus-visible { color: #fff; }
+    .zone:hover img, .zone:focus-visible img { transform: scale(1.06); }
+    .zone:focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+    .zone span { opacity: .9; }
+    @media (min-width: 641px) { .court { aspect-ratio: 44 / 24; } }
+    .picker-hint { font-size: 0.82rem; color: rgba(255, 255, 255, 0.75); margin-top: 12px; }
+    .floor { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 560px; margin: 0 auto; padding: 20px; background: var(--paper-2); border-radius: var(--radius); }
+    .floor div { display: grid; place-items: center; align-content: center; min-height: 92px; border-radius: var(--radius-chip); font-weight: 600; text-align: center; }
+    .floor-court { grid-column: span 2; margin: 0 18%; background: var(--green-800); color: #fff; }
+    .floor-room { background: #fff; margin-top: 20px; }
+    .floor-room small { display: block; font-weight: 400; color: var(--ink-soft); }
+    .entrance-photo { aspect-ratio: 3 / 2; }
+    .hero-bg img { object-position: center 45%; }
+    .hero::after { background: linear-gradient(90deg, rgba(7, 20, 13, 0.86) 0%, rgba(7, 20, 13, 0.42) 55%, rgba(7, 20, 13, 0.15) 100%), linear-gradient(0deg, rgba(7, 20, 13, 0.45) 0%, transparent 35%); }
   </style>
 </head>
 <body>
 
-  <header class="topbar" x-data="{ open: false, scrolled: false }" x-init="window.addEventListener('scroll', () => scrolled = window.scrollY > 40)" :class="scrolled ? 'scrolled' : ''">
+  <header class="topbar" x-data="{ open: false, scrolled: false }" x-init="window.addEventListener('scroll', () => scrolled = window.scrollY > 40)" :class="{ scrolled: scrolled || open }" @keydown.escape.window="open = false">
     <div class="wrap">
-      <a href="#top" class="brand">Pickle<span>Garden</span></a>
+      <a href="#top" class="brand"><img src="{{ asset('assets/logo.jpg') }}" alt="" width="46" height="46">Pickle<span>Garden</span></a>
       <ul class="nav-links">
         <li><a href="#courts">Courts</a></li>
         <li><a href="#cafe">Café</a></li>
@@ -441,52 +502,44 @@
         @if($bookingUrl)
           <a href="{{ $bookingUrl }}" target="_blank" rel="noopener" class="btn btn-primary">{{ $bookingLabel }}</a>
         @endif
-        <button class="menu-toggle" aria-label="Open menu">☰</button>
+        <button type="button" class="menu-toggle" aria-label="Menu" aria-controls="mobile-menu" :aria-expanded="open" @click="open = !open" x-text="open ? '×' : '☰'">☰</button>
       </div>
     </div>
+    <nav id="mobile-menu" class="mobile-menu" x-show="open" x-cloak @click="open = false" aria-label="Mobile">
+      <a href="#courts">Courts</a>
+      <a href="#cafe">Café</a>
+      <a href="#programmes">Programmes</a>
+      <a href="#membership">Membership</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#visit">Visit</a>
+    </nav>
   </header>
+
+  @if($announcement)
+    <p class="notice">{{ $announcement }}</p>
+  @endif
 
   <!-- Hero: full-bleed photo -->
   <section id="top" class="hero">
     @if($heroImg)
-      <div class="hero-bg" aria-hidden="true"><img src="{{ $heroImg }}" alt=""></div>
+      <div class="hero-bg" aria-hidden="true"><img src="{{ $heroImg }}" alt="" @if(str_contains($heroImg, 'courts-hall')) style="object-position: center 88%" @endif></div>
     @endif
-    @php
-      // Short, human time format: "8am", "10.30pm".
-      $shortTime = function ($t) {
-          if (! $t) return null;
-          $c = \Carbon\Carbon::parse($t);
-          return $c->minute ? $c->format('g.ia') : $c->format('ga');
-      };
-      $todayLine = $todayHours && ! $todayHours->is_closed
-          ? 'Courts ' . $shortTime($todayHours->open_time) . ' till ' . $shortTime($todayHours->close_time) . ' today'
-          : 'Courts closed today';
-    @endphp
-    <div class="wrap hero-human hero-text">
-      <p class="hero-where">Seksyen 51A, Petaling Jaya</p>
-      <h1>Courts indoors.<br>Coffee in the <span class="scribble">garden<svg viewBox="0 0 260 22" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15 C 38 5, 82 19, 128 10 S 204 4, 257 13"/></svg></span>.</h1>
-      <div class="hero-foot">
-        <p class="hero-note">Three courts under one roof, a café you'll actually want to sit in, and hot showers for after. Bring a friend, or come make one.</p>
-        @if($bookingUrl)
-          <a class="hero-book" href="{{ $bookingUrl }}" target="_blank" rel="noopener">Book a court on Courtsite <span aria-hidden="true">↗</span></a>
-        @endif
+    <div class="wrap hero-grid">
+      <div class="hero-human hero-text">
+        <p class="hero-where">Seksyen 51A, Petaling Jaya</p>
+        <h1>Courts indoors.<br>Coffee in the <em>garden</em>.</h1>
+        <div class="hero-foot">
+          <p class="hero-note">Three courts under one roof, a café you'll actually want to sit in, and showers for after. Bring a friend, or come make one.</p>
+          @if($bookingUrl)
+            <a class="hero-book" href="{{ $bookingUrl }}" target="_blank" rel="noopener">Book a court on Courtsite <span aria-hidden="true">↗</span></a>
+          @endif
+        </div>
       </div>
+      @include('partials.hour-picker')
     </div>
-
-    <p class="hero-sign">
-      <span class="dot {{ $openNow ? 'on' : '' }}"></span>{{ $openNow ? 'Open now.' : 'Closed right now.' }} {{ $todayLine }}.
-    </p>
-    <p class="hero-caption" aria-hidden="true">Court view &nbsp;/&nbsp; Pickle Garden PJ</p>
   </section>
 
-  <!-- Marquee of amenities -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      @for($i = 0; $i < 2; $i++)
-        <span>Indoor courts</span><span>Garden café</span><span>Pro paddle rental</span><span>Hot showers</span><span>Surau</span><span>Social mixers</span><span>Junior clinics</span>
-      @endfor
-    </div>
-  </div>
+  @include('partials.court-map', ['hasCafe' => $cafeLatte && $cafeFriends && $cafeDrinks])
 
   <!-- The courts: photo showcase -->
   @if($courtWide && $courtA && $courtB)
@@ -503,12 +556,12 @@
           <figcaption><span>Courts 1–3</span><strong>Full indoor courts</strong></figcaption>
         </figure>
         <figure class="reveal" style="--d:.12s">
-          <img src="{{ $courtA }}" alt="A player on the court at Pickle Garden" loading="lazy">
+          <img src="{{ $courtA }}" alt="A player lining up a shot on a Pickle Garden court" loading="lazy">
           <figcaption><span>Play</span><strong>Permanent lines and nets</strong></figcaption>
         </figure>
         <figure class="reveal" style="--d:.22s">
-          <img src="{{ $courtB }}" alt="Brick-walled indoor court at Pickle Garden" loading="lazy">
-          <figcaption><span>Setting</span><strong>Exposed brick, open roof</strong></figcaption>
+          <img src="{{ $courtB }}" alt="A player about to serve on a Pickle Garden court" loading="lazy">
+          <figcaption><span>Setting</span><strong>Ready to serve</strong></figcaption>
         </figure>
       </div>
     </div>
@@ -520,17 +573,36 @@
   <section id="arrival">
     <div class="wrap entrance">
       <div class="entrance-photo reveal">
-        <img src="{{ $entranceImg }}" alt="The Pickle Garden paddle sign on the brick wall at the entrance" loading="lazy">
+        <img src="{{ $entranceImg }}" alt="The Pickle Garden entrance with its name sign and brick gate post" loading="lazy">
       </div>
       <div class="reveal" style="--d:.15s">
         <span class="eyebrow">Your arrival</span>
         <h2>Welcome to the Garden.</h2>
-        <div class="gold-rule"></div>
-        <p class="lede">Walk in past our signature paddle wall and the garden courtyard. Check in at the café counter, settle into the lounge, and head out to court.</p>
+                <p class="lede">Walk in under our name, past the garden courtyard. Check in at the counter, settle into the lounge, and head out to court.</p>
         <div class="entrance-duo">
           @if($courtyardImg)<div><img src="{{ $courtyardImg }}" alt="The garden courtyard outside Pickle Garden" loading="lazy"></div>@endif
           @if($loungeImg)<div><img src="{{ $loungeImg }}" alt="The player lounge with the paddle display wall" loading="lazy"></div>@endif
         </div>
+      </div>
+    </div>
+  </section>
+  @endif
+
+  @if($afterPlay)
+  <section id="after-play">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">After the last rally</span>
+        <h2>Stay a while.</h2>
+        <p class="lede">Freshen up, sit down and cool off before you head home.</p>
+      </div>
+      <div class="after-play">
+        @foreach($afterPlay as $label => $src)
+          <figure class="reveal">
+            <img src="{{ $src }}" alt="{{ $label }} at Pickle Garden" loading="lazy">
+            <figcaption>{{ $label }}</figcaption>
+          </figure>
+        @endforeach
       </div>
     </div>
   </section>
@@ -559,7 +631,7 @@
               @foreach($items as $item)
                 <div class="menu-row">
                   <div>{{ $item->name }}@if($item->description)<small>{{ $item->description }}</small>@endif</div>
-                  @if($item->price !== null)<span class="dots"></span><span>RM {{ number_format($item->price, 2) }}</span>@endif
+                  @if($item->price !== null)<span>RM {{ number_format($item->price, 2) }}</span>@endif
                 </div>
               @endforeach
             </div>
@@ -589,8 +661,9 @@
 
       <div class="grid-2" style="align-items:start">
         <div class="reveal card" style="--d:.1s">
-          <h3>Book your court</h3>
-          <p style="margin:12px 0 22px;">Choose your court and time slot on Courtsite. Rates, peak and off-peak slots, and live availability are all listed there.</p>
+          @include('partials.rates')
+          <h3 style="margin-top:26px">Book your court</h3>
+          <p style="margin:12px 0 22px;">Choose your court and time slot on Courtsite, where live availability and the final price are shown.</p>
           @if($bookingUrl)
             <a href="{{ $bookingUrl }}" target="_blank" rel="noopener" class="btn btn-primary">{{ $bookingLabel }} →</a>
           @endif
@@ -615,6 +688,24 @@
             </ul>
           @endif
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floor plan, redrawn from the venue layout on Courtsite -->
+  <section id="layout" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Venue layout</span>
+        <h2>Find your court.</h2>
+        <p class="lede">Three courts, the counter and the washrooms, as shown on our Courtsite page.</p>
+      </div>
+      <div class="floor reveal" role="img" aria-label="Floor plan: courts 3, 2 and 1 from back to front, then the washrooms on the left and the counter on the right">
+        <div class="floor-court">Court 3</div>
+        <div class="floor-court">Court 2</div>
+        <div class="floor-court">Court 1</div>
+        <div class="floor-room">Washrooms<small>Women and men</small></div>
+        <div class="floor-room floor-counter">Counter</div>
       </div>
     </div>
   </section>
@@ -695,10 +786,10 @@
       <div class="section-head reveal">
         <span class="eyebrow">Membership</span>
         <h2 style="color:#fff">Become a member.</h2>
-        <p class="lede">Members get discounts on court bookings, priority booking windows and club perks. Message us on WhatsApp and we will tell you which membership suits you.</p>
+        <p class="lede">Members get discounts on court bookings, priority booking windows and club perks. Register online, or message us on WhatsApp with any questions.</p>
       </div>
       <div class="reveal" style="display:flex;gap:12px;flex-wrap:wrap;">
-        <a href="{{ $waNumber ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode('Hi ' . $siteName . ', I would like to become a member.') : '#' }}" target="_blank" rel="noopener" class="btn btn-primary">Become a member</a>
+        <a href="{{ route('join') }}" class="btn btn-primary">Become a member</a>
         <a href="{{ $waNumber ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode('Hi ' . $siteName . ', I have a question about membership.') : '#' }}" target="_blank" rel="noopener" class="btn btn-ghost">WhatsApp us</a>
       </div>
     </div>
@@ -744,8 +835,7 @@
           <div><dt>Address</dt><dd>{{ $address ?: 'To be confirmed' }}</dd></div>
           @if($phone)<div><dt>Phone</dt><dd><a href="tel:{{ preg_replace('/\s+/', '', $phone) }}">{{ $phone }}</a></dd></div>@endif
           @if($waLink)<div><dt>WhatsApp</dt><dd><a href="{{ $waLink }}" target="_blank" rel="noopener">Message the front desk</a></dd></div>@endif
-          <div><dt>Parking</dt><dd>Paid parking next door</dd></div>
-        </dl>
+                  </dl>
 
         <div class="btn-row">
           <a href="{{ $mapUrl }}" target="_blank" rel="noopener" class="btn btn-primary">Open in Google Maps</a>
@@ -761,11 +851,11 @@
               <li>{{ $amenity }}</li>
             @endforeach
           </ul>
-          <h3>Court etiquette</h3>
+          <h3>Venue policy</h3>
           <ul class="check-list single">
-            <li>Non-marking court shoes on all courts</li>
-            <li>Check in at the café counter before your slot</li>
-            <li>Bring a paddle or rent one at the desk</li>
+            <li>No refund or carry forward of unused sessions.</li>
+            <li>To change your booking time, give 48 hours' notice. One change only, subject to court availability.</li>
+            <li>Do not leave valuables unattended. The venue is not responsible for theft.</li>
           </ul>
         </div>
       </div>
@@ -782,7 +872,11 @@
       <div class="reveal">
         <details>
           <summary>How do I book a court?</summary>
-          <p>Book on Courtsite. Choose your court and time, and you get instant confirmation.</p>
+          <p>Book on Courtsite: choose your date, time and court there.</p>
+        </details>
+        <details>
+          <summary>Can I get a refund or change my time?</summary>
+          <p>There are no refunds or carry forward. A booking time can be changed once, with 48 hours' notice and subject to court availability.</p>
         </details>
         <details>
           <summary>Are beginners welcome?</summary>
@@ -790,11 +884,7 @@
         </details>
         <details>
           <summary>What are your opening hours?</summary>
-          <p>Courts open daily from 8:00 AM. Monday to Friday close at 1:00 AM, and Wednesday closes at 2:00 AM. See the hours section above for the full schedule.</p>
-        </details>
-        <details>
-          <summary>Can I rent paddles?</summary>
-          <p>Yes. Paddles can be rented at the front desk.</p>
+          <p>Courts open daily from 8:00 AM. Courts close at 1:00 AM. See the hours section above for the full schedule.</p>
         </details>
       </div>
     </div>
@@ -804,7 +894,7 @@
     <div class="wrap">
       <div class="grid-3">
         <div>
-          <div class="brand" style="font-size:2rem;">Pickle<span>Garden</span></div>
+          <img src="{{ asset('assets/venue/logo-light.jpg') }}" alt="Pickle Garden" width="220" height="123" style="border-radius:14px;">
           <p style="opacity:.75;margin-top:12px;max-width:340px;">Indoor pickleball courts, a café and a community of players in Seksyen 51A, Petaling Jaya.</p>
         </div>
         <div>
@@ -839,6 +929,11 @@
   @if($waLink)
     <a href="{{ $waLink }}" class="wa-float" target="_blank" rel="noopener">WhatsApp us</a>
   @endif
+
+  <div class="action-bar">
+    @if($bookingUrl)<a href="{{ $bookingUrl }}" class="btn btn-primary" target="_blank" rel="noopener">{{ $bookingLabel }}</a>@endif
+    @if($waLink)<a href="{{ $waLink }}" class="btn btn-ghost" target="_blank" rel="noopener">WhatsApp</a>@endif
+  </div>
 
   <script>
     // Reveals every .reveal element that is on screen or already scrolled past,

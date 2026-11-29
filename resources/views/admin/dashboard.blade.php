@@ -15,6 +15,12 @@
     </div>
 </div>
 
+@if ($pendingMembers)
+    <a href="{{ route('admin.members', ['status' => 'pending']) }}" class="msg success" style="display: block;">
+        {{ $pendingMembers }} {{ \Illuminate\Support\Str::plural('registration', $pendingMembers) }} waiting for your approval. Review now →
+    </a>
+@endif
+
 <!-- Key Metrics Cards -->
 <div class="stats">
     <a href="{{ route('admin.members') }}" class="stat" style="text-decoration: none; color: inherit;">

@@ -3,10 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\Facility;
-use App\Models\HoursException;
 use App\Models\Location;
 use App\Models\OperatingHour;
-use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
 class OperatingHoursSeeder extends Seeder
@@ -17,11 +15,11 @@ class OperatingHoursSeeder extends Seeder
         $courtsFacility = Facility::where('location_id', $pjLocation?->id)->where('type', 'courts')->first();
         $cafeFacility = Facility::where('location_id', $pjLocation?->id)->where('type', 'cafe')->first();
 
-        // 1. Courts Operating Hours (Daily 8:00 AM - 1:00 AM, Wednesday until 2:00 AM)
+        // 1. Courts Operating Hours (Daily 8:00 AM - 1:00 AM)
         $courtSchedule = [
             ['day_of_week' => 'Monday', 'open_time' => '08:00:00', 'close_time' => '01:00:00', 'is_closed' => false, 'notes' => 'Regular session'],
             ['day_of_week' => 'Tuesday', 'open_time' => '08:00:00', 'close_time' => '01:00:00', 'is_closed' => false, 'notes' => 'Regular session'],
-            ['day_of_week' => 'Wednesday', 'open_time' => '08:00:00', 'close_time' => '02:00:00', 'is_closed' => false, 'notes' => 'Midnight Rally Session'],
+            ['day_of_week' => 'Wednesday', 'open_time' => '08:00:00', 'close_time' => '01:00:00', 'is_closed' => false, 'notes' => 'Regular session'],
             ['day_of_week' => 'Thursday', 'open_time' => '08:00:00', 'close_time' => '01:00:00', 'is_closed' => false, 'notes' => 'Regular session'],
             ['day_of_week' => 'Friday', 'open_time' => '08:00:00', 'close_time' => '01:00:00', 'is_closed' => false, 'notes' => 'Social Mixer Night'],
             ['day_of_week' => 'Saturday', 'open_time' => '08:00:00', 'close_time' => '01:00:00', 'is_closed' => false, 'notes' => 'Weekend Morning Clinics & Open Play'],

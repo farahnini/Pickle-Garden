@@ -11,6 +11,18 @@
     </div>
 </div>
 
+<form action="{{ route('admin.announcement.update') }}" method="POST" class="card">
+    @csrf
+    @method('PUT')
+    <h2><span>Website notice</span><span class="panel-hint">For holidays, closures and news</span></h2>
+    <div class="form-group">
+        <label for="announcement">Message at the top of the website</label>
+        <input type="text" id="announcement" name="announcement" maxlength="200" value="{{ old('announcement', $announcement) }}">
+    </div>
+    <label class="check"><input type="checkbox" name="enabled" value="1" @checked($announcementOn)> Show this notice on the website</label>
+    <button class="btn btn-primary" type="submit">Save notice</button>
+</form>
+
 <form action="{{ route('admin.hours.update') }}" method="POST">
     @csrf
     @method('PUT')

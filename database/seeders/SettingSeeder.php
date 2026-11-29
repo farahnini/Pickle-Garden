@@ -13,7 +13,7 @@ class SettingSeeder extends Seeder
             ['key' => 'site_name', 'value' => 'Pickle Garden', 'group' => 'general'],
             ['key' => 'tagline', 'value' => 'Courts, coffee, and people worth knowing.', 'group' => 'general'],
             ['key' => 'announcement_banner_enabled', 'value' => 'true', 'group' => 'announcement'],
-            ['key' => 'announcement_banner_text', 'value' => 'Welcome to Pickle Garden PJ! Open daily 8:00 AM – 1:00 AM (Wednesdays till 2:00 AM). Reserve your courts on Courtsite.', 'group' => 'announcement'],
+            ['key' => 'announcement_banner_text', 'value' => 'Welcome to Pickle Garden PJ! Open daily 8:00 AM – 1:00 AM. Reserve your courts on Courtsite.', 'group' => 'announcement'],
             ['key' => 'contact_email', 'value' => 'hello@picklegarden.my', 'group' => 'contact'],
             ['key' => 'contact_phone', 'value' => '+60 12-802 7222', 'group' => 'contact'],
             ['key' => 'default_currency', 'value' => 'MYR', 'group' => 'general'],

@@ -9,6 +9,7 @@
         <h1>Members</h1>
         <p class="page-sub">{{ $members->count() }} {{ \Illuminate\Support\Str::plural('member', $members->count()) }} registered. Search, filter or add a new member.</p>
     </div>
+    <a href="{{ route('admin.members.export') }}" class="btn btn-ghost" style="margin-left: auto;">Export CSV</a>
     <button type="button" class="btn btn-clay" onclick="document.getElementById('add-member').toggleAttribute('open'); document.getElementById('add-member').scrollIntoView({ behavior: 'smooth', block: 'start' });">+ Add member</button>
 </div>
 
@@ -82,6 +83,14 @@
         <input type="search" name="search" value="{{ request('search') }}" placeholder="Search by name, email, phone or member number">
     </div>
     <div class="filter-select">
+        <select name="status" onchange="this.form.submit()" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            @foreach (['pending' => 'Waiting for approval', 'active' => 'Active', 'expired' => 'Expired', 'suspended' => 'Suspended'] as $value => $label)
+                <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+    </div>
+    <div class="filter-select">
         <select name="tier_id" onchange="this.form.submit()">
             <option value="">All tiers</option>
             @foreach ($tiers as $tier)
@@ -90,7 +99,7 @@
         </select>
     </div>
     <button type="submit" class="btn btn-ghost">Search</button>
-    @if (request()->hasAny(['search', 'tier_id']))
+    @if (request()->hasAny(['search', 'status', 'tier_id']))
         <a href="{{ route('admin.members') }}" class="btn btn-ghost">Clear</a>
     @endif
 </form>

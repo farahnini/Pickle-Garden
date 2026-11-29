@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Admin — Pickle Garden')</title>
+    <link rel="icon" href="{{ asset('assets/logo.jpg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -438,7 +439,7 @@
             padding: 24px;
             background:
                 linear-gradient(180deg, rgba(7, 20, 13, 0.82), rgba(7, 20, 13, 0.92)),
-                url('{{ asset('assets/gallery/branding/branding-85.jpg') }}') center / cover no-repeat,
+                url('{{ asset('assets/web/gallery/branding/branding-85.jpg') }}') center / cover no-repeat,
                 var(--green-950);
         }
         .login-card {
@@ -482,6 +483,14 @@
             .admin-page-header h1 { font-size: 1.7rem; }
             .card { padding: 20px; }
         }
+
+        /* No lines: space, soft fills and shadow do the separating */
+        .sidebar, .admin-page-header, .nav-foot, .card, .stat, th, td, .item-list-row, .gallery-grid-card, .login-card, .msg, .badge-vip, .segmented { border: 0 !important; }
+        .sidebar nav a.active::before { display: none; }
+        tbody tr:nth-child(even) td { background: rgba(236, 228, 210, 0.45); }
+        .admin-page-header { padding-bottom: 0; }
+        .captcha-image { margin-bottom: 8px; }
+        .captcha-new { display: inline-block; margin-top: 8px; font-size: 0.82rem; }
     </style>
 </head>
 <body>
@@ -489,7 +498,7 @@
         <div class="admin-shell">
             <aside class="sidebar" id="sidebar">
                 <div class="sidebar-head">
-                    <a href="{{ route('admin.dashboard') }}" class="brand">Pickle <em>Garden</em></a>
+                    <a href="{{ route('admin.dashboard') }}" class="brand" style="align-items: center; gap: 10px;"><img src="{{ asset('assets/logo.jpg') }}" alt="" style="width: 40px; height: 40px; border-radius: 50%;">Pickle <em>Garden</em></a>
                     <button class="menu-toggle" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Toggle menu">Menu</button>
                 </div>
                 <p class="tagline">Club admin</p>
