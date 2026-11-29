@@ -65,6 +65,36 @@
   <meta property="og:description" content="Indoor pickleball courts, a café and social programmes in Seksyen 51A, Petaling Jaya.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{{ url('/') }}">
+  <link rel="canonical" href="{{ url('/') }}">
+  @php
+    // Venue details in the format search engines read, from the same data the page shows.
+    $business = array_filter([
+        '@context' => 'https://schema.org',
+        '@type' => 'SportsActivityLocation',
+        'name' => $siteName,
+        'url' => url('/'),
+        'image' => $heroImg,
+        'telephone' => $phone,
+        'address' => $location ? array_filter([
+            '@type' => 'PostalAddress',
+            'streetAddress' => $location->address,
+            'addressLocality' => $location->city,
+            'addressRegion' => $location->state,
+            'postalCode' => $location->postal_code,
+            'addressCountry' => 'MY',
+        ]) : null,
+        'geo' => $location?->latitude ? ['@type' => 'GeoCoordinates', 'latitude' => (float) $location->latitude, 'longitude' => (float) $location->longitude] : null,
+        'openingHoursSpecification' => $courtHours->filter(fn ($h) => ! $h->is_closed && $h->open_time && $h->close_time)
+            ->map(fn ($h) => [
+                '@type' => 'OpeningHoursSpecification',
+                'dayOfWeek' => $h->day_of_week,
+                'opens' => \Carbon\Carbon::parse($h->open_time)->format('H:i'),
+                'closes' => \Carbon\Carbon::parse($h->close_time)->format('H:i'),
+            ])->values()->all(),
+        'sameAs' => $socialLinks->where('platform', '!=', 'whatsapp')->pluck('url')->values()->all(),
+    ]);
+  @endphp
+  <script type="application/ld+json">{!! json_encode($business, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
   @if($heroImg)<meta property="og:image" content="{{ $heroImg }}">@endif
   <link rel="icon" href="{{ asset('assets/logo.jpg') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">

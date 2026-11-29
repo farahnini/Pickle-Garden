@@ -77,6 +77,17 @@ Route::get('/', function () {
     ));
 });
 
+// The public pages, for search engines.
+Route::get('/sitemap.xml', function () {
+    $urls = implode('', array_map(
+        fn ($path) => '<url><loc>'.e(url($path)).'</loc></url>',
+        ['/', '/join', '/contact'],
+    ));
+
+    return response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'.$urls.'</urlset>')
+        ->header('Content-Type', 'application/xml');
+});
+
 Route::get('/contact', [EnquiryController::class, 'show'])->name('contact');
 Route::post('/contact', [EnquiryController::class, 'store'])->middleware('throttle:4,1')->name('contact.store');
 
