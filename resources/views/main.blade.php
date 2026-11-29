@@ -410,7 +410,7 @@
     .hero-foot { flex-direction: column; align-items: flex-start; gap: 24px; }
 
     /* Court map: a 44ft court seen from above, drawn as colour blocks, kitchen by the net */
-    .court { display: grid; grid-template-columns: 15fr 7fr 7fr 15fr; grid-template-rows: 1fr 1fr; grid-template-areas: "play kitchen look join" "visit kitchen look belong"; gap: 8px; aspect-ratio: 44 / 20; position: relative; }
+    .court { display: grid; grid-template-columns: var(--court-cols); grid-template-rows: 1fr 1fr; grid-template-areas: var(--court-areas); gap: 8px; aspect-ratio: 44 / 20; position: relative; }
     .zone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px; text-align: center; text-decoration: none; border-radius: var(--radius); background: var(--green-800); color: #fff; transition: background .3s ease, color .3s ease; }
     .zone strong { font-family: var(--font-display); font-size: clamp(1.05rem, 2.2vw, 1.7rem); font-weight: 600; line-height: 1.15; }
     .zone span { font-size: 0.85rem; opacity: .75; }
@@ -431,7 +431,7 @@
     }
     @media (min-width: 961px) { .mobile-menu { display: none !important; } }
     @media (max-width: 640px) {
-      .court { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-template-areas: "play visit" "kitchen look" "join belong"; grid-auto-rows: 120px; aspect-ratio: auto; }
+      .court { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-template-areas: var(--court-areas-sm); grid-auto-rows: 120px; aspect-ratio: auto; }
       .wa-float { display: none; }
       .action-bar { display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(7, 20, 13, 0.96); }
       .action-bar .btn { flex: 1; padding: 12px; }

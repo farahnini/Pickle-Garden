@@ -8,6 +8,20 @@
       $membershipTiers->isNotEmpty() ? ['area' => 'belong', 'photo' => 'venue/paddle-box.jpg', 'href' => '#membership', 'name' => 'Membership', 'hint' => 'Become a regular'] : null,
       ['area' => 'visit', 'photo' => 'venue/entrance.jpg', 'href' => '#visit', 'name' => 'Find us', 'hint' => 'Map and directions'],
   ]));
+
+  // Lay out only the zones that exist, so a missing one leaves no empty column.
+  $has = array_column($zones, 'area', 'area');
+  $columns = array_values(array_filter(array_map(
+      fn ($column) => array_values(array_filter($column[1], fn ($area) => isset($has[$area]))) ?: null,
+      [['15fr', ['play', 'visit']], ['7fr', ['kitchen']], ['7fr', ['look']], ['15fr', ['join', 'belong']]],
+  )));
+  $widths = implode(' ', array_map(fn ($c) => array_intersect($c, ['kitchen', 'look']) ? '7fr' : '15fr', $columns));
+  $row = fn ($i) => '"' . implode(' ', array_map(fn ($c) => $c[$i] ?? $c[0], $columns)) . '"';
+  // Phones: two per row, and an odd last one takes the whole row.
+  $phoneRows = implode(' ', array_map(
+      fn ($pair) => '"' . $pair[0] . ' ' . ($pair[1] ?? $pair[0]) . '"',
+      array_chunk(array_values(array_intersect(['play', 'visit', 'kitchen', 'look', 'join', 'belong'], $has)), 2),
+  ));
 @endphp
 
 <section id="court-map" aria-labelledby="court-map-title">
@@ -17,7 +31,7 @@
       <h2 id="court-map-title">In pickleball, the zone by the net is called the kitchen.</h2>
       <p class="lede">Ours has coffee in it. Pick a spot on the court to go there.</p>
     </div>
-    <nav class="court reveal" aria-label="Court map">
+    <nav class="court reveal" aria-label="Court map" style="--court-cols: {{ $widths }}; --court-areas: {{ $row(0) . ' ' . $row(1) }}; --court-areas-sm: {{ $phoneRows }}">
       @foreach($zones as $zone)
         <a class="zone zone-{{ $zone['area'] }}" href="{{ $zone['href'] }}">
           <img src="{{ asset((str_starts_with($zone['photo'], 'venue/') ? 'assets/' : 'assets/web/') . $zone['photo']) }}" alt="" loading="lazy">
