@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\NewEnquiry;
 use App\Mail\NewRegistration;
+use App\Models\Location;
 use App\Models\Member;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -38,6 +39,15 @@ class NotificationTest extends TestCase
 
             return $mail->hasTo('hello@picklegarden.my') && $mail->hasReplyTo('aina@example.com');
         });
+    }
+
+    public function test_the_question_page_offers_whatsapp_or_email(): void
+    {
+        Location::create(['name' => 'Pickle Garden', 'slug' => 'pickle-garden', 'is_primary' => true, 'address' => '8233, Jalan 51A/225', 'city' => 'Petaling Jaya', 'state' => 'Selangor', 'postal_code' => '46100', 'whatsapp_number' => '+60 12-802 7222']);
+
+        $this->get('/contact')
+            ->assertSee('https://wa.me/60128027222', false)
+            ->assertSee('Send by email');
     }
 
     public function test_a_wrong_security_code_sends_nothing(): void

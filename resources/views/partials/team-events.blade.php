@@ -14,7 +14,13 @@
       </div>
       <div class="team-cta">
         <p class="team-quote">"Where we did something different for the team."</p>
-        <a class="btn btn-primary" href="mailto:hello@picklegarden.my?subject={{ rawurlencode('Team event enquiry') }}">Enquire about team events</a>
+        <p>Enquire about team events by:</p>
+        <div class="team-buttons">
+          @if($waNumber)
+            <a class="btn btn-primary" href="https://wa.me/{{ $waNumber }}?text={{ rawurlencode('Hi '.$siteName.', I would like to ask about a team event.') }}" target="_blank" rel="noopener">WhatsApp</a>
+          @endif
+          <a class="btn btn-primary" href="mailto:hello@picklegarden.my?subject={{ rawurlencode('Team event enquiry') }}">Email</a>
+        </div>
       </div>
     </div>
   </div>

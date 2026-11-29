@@ -27,6 +27,8 @@
         .captcha-new { display: inline-block; margin-top: 8px; font-size: .85rem; }
         .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
         .btn-primary { background: #0b1f14; color: #fff; }
+        .btn-whatsapp { background: #d8b26a; color: #07140d; }
+        .or { font-weight: 600; margin: 22px 0 14px; }
         .btn-google { background: #fff; color: #14201a; margin-bottom: 20px; }
         .msg { padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; }
         .success { background: #dcead9; }
@@ -46,7 +48,13 @@
         @if (session('success'))
             <div class="msg success" role="status">{{ session('success') }}</div>
         @else
-            <p class="lede">Send it here and we will reply by email.</p>
+            @if ($whatsappUrl)
+                <p class="lede">Choose WhatsApp, or send it here and we will reply by email.</p>
+                <a class="btn btn-whatsapp" href="{{ $whatsappUrl }}" target="_blank" rel="noopener">Ask on WhatsApp</a>
+                <p class="or">Or by email</p>
+            @else
+                <p class="lede">Send it here and we will reply by email.</p>
+            @endif
 
             @if ($errors->any())
                 <div class="msg error" role="alert">{{ $errors->first() }}</div>
@@ -75,7 +83,7 @@
                     <span>I agree that Pickle Garden may use these details to reply to me (PDPA).</span>
                 </label>
                 @include('partials.captcha')
-                <button type="submit" class="btn btn-primary">Send question</button>
+                <button type="submit" class="btn btn-primary">Send by email</button>
             </form>
         @endif
 

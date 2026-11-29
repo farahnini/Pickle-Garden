@@ -486,6 +486,7 @@
     .team-card p, .team-card li { color: rgba(255,255,255,.82); }
     .team-card ul { margin: 18px 0 0 18px; display: grid; gap: 8px; }
     .team-cta { text-align: center; display: grid; gap: 18px; justify-items: center; }
+    .team-buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
     .team-card .team-quote { font-family: var(--font-display); font-style: italic; font-size: 1.35rem; color: var(--lime); }
     .special-rate { background: rgba(196, 154, 69, 0.14); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; }
     .card .special-rate p { color: var(--ink); margin: 0; }
@@ -499,11 +500,6 @@
     .zone:focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
     .zone span { opacity: .9; }
     @media (min-width: 641px) { .court { aspect-ratio: 44 / 24; } }
-    .floor { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 560px; margin: 0 auto; padding: 20px; background: var(--paper-2); border-radius: var(--radius); }
-    .floor div { display: grid; place-items: center; align-content: center; min-height: 92px; border-radius: var(--radius-chip); font-weight: 600; text-align: center; }
-    .floor-court { grid-column: span 2; margin: 0 18%; background: var(--green-800); color: #fff; }
-    .floor-room { background: #fff; margin-top: 20px; }
-    .floor-room small { display: block; font-weight: 400; color: var(--ink-soft); }
     .entrance-photo { aspect-ratio: 3 / 2; }
     .hero-bg img { object-position: center 45%; }
     .hero::after { background: linear-gradient(90deg, rgba(7, 20, 13, 0.86) 0%, rgba(7, 20, 13, 0.42) 55%, rgba(7, 20, 13, 0.15) 100%), linear-gradient(0deg, rgba(7, 20, 13, 0.45) 0%, transparent 35%); }
@@ -729,24 +725,6 @@
     </div>
   </section>
 
-  <!-- Floor plan, redrawn from the venue layout on Courtsite -->
-  <section id="layout" style="padding-top:0">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <span class="eyebrow">Venue layout</span>
-        <h2>Find your court.</h2>
-        <p class="lede">Three courts, the counter and the washrooms.</p>
-      </div>
-      <div class="floor reveal" role="img" aria-label="Floor plan: courts 3, 2 and 1 from back to front, then the washrooms on the left and the counter on the right">
-        <div class="floor-court">Court 3</div>
-        <div class="floor-court">Court 2</div>
-        <div class="floor-court">Court 1</div>
-        <div class="floor-room">Washrooms<small>Women and men</small></div>
-        <div class="floor-room floor-counter">Counter</div>
-      </div>
-    </div>
-  </section>
-
   @include('partials.team-events')
 
   <!-- Programmes: full-bleed photo background -->
@@ -803,7 +781,8 @@
             <h3>{{ $promo->title }}</h3>
             <p>{{ $promo->description }}</p>
             <div class="offer-foot">
-              <a href="{{ $waNumber ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode('Hi ' . $siteName . ', I would like to ask about the ' . $promo->title . ' offer.') : '#' }}" target="_blank" rel="noopener">Enquire</a>
+              <a href="{{ $waNumber ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode('Hi ' . $siteName . ', I would like to ask about the ' . $promo->title . ' offer.') : '#' }}" target="_blank" rel="noopener">WhatsApp</a>
+              <a href="mailto:hello@picklegarden.my?subject={{ rawurlencode($promo->title . ' offer') }}">Email</a>
               @if($promo->terms_and_conditions)
                 <details>
                   <summary>Terms</summary>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\NewEnquiry;
+use App\Models\Location;
 use App\Rules\Captcha;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,11 @@ class EnquiryController extends Controller
 {
     public function show(): View
     {
-        return view('contact');
+        $number = preg_replace('/\D/', '', (string) Location::where('is_primary', true)->value('whatsapp_number'));
+
+        return view('contact', [
+            'whatsappUrl' => $number ? 'https://wa.me/'.$number.'?text='.rawurlencode('Hi Pickle Garden, I have a question.') : null,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
