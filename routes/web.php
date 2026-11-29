@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\GoogleSignupController;
 use App\Http\Controllers\MemberController;
 use App\Models\Event;
@@ -75,6 +76,9 @@ Route::get('/', function () {
         'menuItems'
     ));
 });
+
+Route::get('/contact', [EnquiryController::class, 'show'])->name('contact');
+Route::post('/contact', [EnquiryController::class, 'store'])->middleware('throttle:4,1')->name('contact.store');
 
 Route::get('/join', [MemberController::class, 'show'])->name('join');
 Route::post('/join', [MemberController::class, 'store'])->middleware('throttle:6,1')->name('members.store');

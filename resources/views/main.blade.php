@@ -873,6 +873,7 @@
           <p>Courts open daily from 8:00 AM. Courts close at 1:00 AM. See the hours section above for the full schedule.</p>
         </details>
       </div>
+      <p style="text-align:center;margin-top:28px;"><a class="btn btn-dark" href="{{ route('contact') }}">Ask us a question</a></p>
     </div>
   </section>
 
@@ -891,6 +892,7 @@
             <li><a href="#membership">Membership</a></li>
             <li><a href="#gallery">Gallery</a></li>
             <li><a href="#visit">Visit us</a></li>
+            <li><a href="{{ route('contact') }}">Ask a question</a></li>
           </ul>
         </div>
         <div>

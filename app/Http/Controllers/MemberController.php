@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\NewRegistration;
 use App\Models\Member;
 use App\Rules\Captcha;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use Throwable;
 
 class MemberController extends Controller
 {
@@ -55,6 +58,12 @@ class MemberController extends Controller
         $member->update(['member_no' => 'PG-'.now()->format('Y').'-'.str_pad((string) $member->id, 4, '0', STR_PAD_LEFT)]);
 
         $request->session()->forget('google_signup');
+
+        try {
+            Mail::to(config('mail.notify_to'))->send(new NewRegistration($member));
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         return redirect()->route('join')->with('success', 'Thank you, '.$member->name.'. Your member number is '.$member->member_no.'. Our team will confirm your membership.');
     }
