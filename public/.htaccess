@@ -1,3 +1,6 @@
+# Serve Laravel at / instead of the old static index.html
+DirectoryIndex index.php
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
