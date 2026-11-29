@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\CourtRates;
 use App\Models\Event;
 use App\Models\Facility;
 use App\Models\GalleryItem;
@@ -10,6 +11,7 @@ use App\Models\MembershipTier;
 use App\Models\OperatingHour;
 use App\Models\Promotion;
 use App\Models\Setting;
+use App\Models\SpecialRate;
 use App\Models\User;
 use App\Rules\Captcha;
 use Carbon\Carbon;
@@ -491,6 +493,83 @@ class AdminController extends Controller
         }
 
         return redirect()->route('admin.hours')->with('success', 'Operating hours updated.');
+    }
+
+    public function rates()
+    {
+        $this->guard();
+
+        return view('admin.rates', [
+            'rates' => CourtRates::all(),
+            'specialRates' => SpecialRate::orderByDesc('starts_on')->get(),
+            // ?edit={id} fills the form with that special rate instead of a blank one.
+            'editing' => request('edit') ? SpecialRate::find(request('edit')) : null,
+        ]);
+    }
+
+    public function updateRates(Request $request)
+    {
+        $this->guard();
+
+        $data = $request->validate([
+            'promo_until' => 'required|date_format:Y-m-d',
+            'promo' => 'required|array',
+            'promo.*' => 'nullable|string|max:1000',
+            'normal' => 'required|array',
+            'normal.*' => 'nullable|string|max:1000',
+        ]);
+
+        CourtRates::save([
+            'promo_until' => $data['promo_until'],
+            'promo' => array_map(CourtRates::parse(...), $data['promo']),
+            'normal' => array_map(CourtRates::parse(...), $data['normal']),
+        ]);
+
+        return redirect()->route('admin.rates')->with('success', 'Court rates saved.');
+    }
+
+    public function storeSpecialRate(Request $request)
+    {
+        $this->guard();
+        SpecialRate::create($this->specialRateData($request));
+
+        return redirect()->route('admin.rates')->with('success', 'Special rate added.');
+    }
+
+    public function updateSpecialRate(Request $request, $id)
+    {
+        $this->guard();
+        SpecialRate::findOrFail($id)->update($this->specialRateData($request));
+
+        return redirect()->route('admin.rates')->with('success', 'Special rate updated.');
+    }
+
+    public function destroySpecialRate($id)
+    {
+        $this->guard();
+        SpecialRate::destroy($id);
+
+        return redirect()->route('admin.rates')->with('success', 'Special rate removed.');
+    }
+
+    /** @return array<string, string> */
+    private function specialRateData(Request $request): array
+    {
+        // A single date only needs "from".
+        $request->merge(['ends_on' => $request->input('ends_on') ?: $request->input('starts_on')]);
+
+        $data = $request->validate([
+            'flag' => 'required|string|max:40',
+            'title' => 'required|string|max:100',
+            'starts_on' => 'required|date_format:Y-m-d',
+            'ends_on' => 'required|date_format:Y-m-d|after_or_equal:starts_on',
+            'prices' => 'nullable|string|max:1000',
+        ]);
+
+        // No prices means the website sends people to Courtsite for them.
+        $data['prices'] ??= '';
+
+        return $data;
     }
 
     private function storeImage($file): string

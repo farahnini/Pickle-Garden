@@ -2,9 +2,9 @@
 @php
   $zones = array_values(array_filter([
       ['area' => 'play', 'photo' => 'gallery/branding/branding-83.jpg', 'href' => '#courts', 'name' => 'Play', 'hint' => 'Hours and booking'],
-      $events->isNotEmpty() ? ['area' => 'join', 'photo' => 'gallery/branding/branding-87.jpg', 'href' => '#programmes', 'name' => 'Programmes', 'hint' => 'Clinics and mixers'] : null,
-      $hasCafe ? ['area' => 'kitchen', 'photo' => 'gallery/garden/garden-68.jpg', 'href' => '#cafe', 'name' => 'The kitchen', 'hint' => 'Our café'] : null,
-      $galleryItems->isNotEmpty() ? ['area' => 'look', 'photo' => 'gallery/branding/branding-91.jpg', 'href' => '#gallery', 'name' => 'Look around', 'hint' => 'Photos'] : null,
+      $events->isNotEmpty() ? ['area' => 'join', 'photo' => 'gallery/branding/branding-87.jpg', 'href' => '#programmes', 'name' => 'Programmes', 'hint' => "What's on"] : null,
+      $hasCafe ? ['area' => 'kitchen', 'photo' => 'gallery/garden/garden-68.jpg', 'href' => '#cafe', 'name' => 'Café', 'hint' => 'Food and drinks'] : null,
+      $galleryItems->isNotEmpty() ? ['area' => 'look', 'photo' => 'gallery/branding/branding-91.jpg', 'href' => '#gallery', 'name' => 'Gallery', 'hint' => 'Photos'] : null,
       $membershipTiers->isNotEmpty() ? ['area' => 'belong', 'photo' => 'venue/paddle-box.jpg', 'href' => '#membership', 'name' => 'Membership', 'hint' => 'Become a regular'] : null,
       ['area' => 'visit', 'photo' => 'venue/entrance.jpg', 'href' => '#visit', 'name' => 'Find us', 'hint' => 'Map and directions'],
   ]));
@@ -27,9 +27,9 @@
 <section id="court-map" aria-labelledby="court-map-title">
   <div class="wrap">
     <div class="section-head reveal">
-      <span class="eyebrow">Step onto the court</span>
-      <h2 id="court-map-title">In pickleball, the zone by the net is called the kitchen.</h2>
-      <p class="lede">Ours has coffee in it. Pick a spot on the court to go there.</p>
+      <span class="eyebrow">Quick links</span>
+      <h2 id="court-map-title">Pick your spot.</h2>
+      <p class="lede">Tap a part of the court to go to that section.</p>
     </div>
     <nav class="court reveal" aria-label="Court map" style="--court-cols: {{ $widths }}; --court-areas: {{ $row(0) . ' ' . $row(1) }}; --court-areas-sm: {{ $phoneRows }}">
       @foreach($zones as $zone)

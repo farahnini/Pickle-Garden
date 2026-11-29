@@ -89,7 +89,7 @@
                 </div>
                 <label class="consent">
                     <input type="checkbox" name="consent" value="1" @checked(old('consent')) required>
-                    <span>I agree to the club rules and to Pickle Garden keeping my details to manage my membership (PDPA).</span>
+                    <span>I agree to the venue policy and to Pickle Garden keeping my details to manage my membership (PDPA).</span>
                 </label>
                 @include('partials.captcha')
                 <button type="submit" class="btn btn-primary">Send my registration</button>

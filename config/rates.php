@@ -3,6 +3,7 @@
 /*
  * Court rates in RM per hour, copied from the venue's Courtsite page
  * (Opening hours & Pricing) on 29 November 2026. Courtsite has the final price.
+ * These are starting values only: once saved in Admin > Court rates, the saved ones are used.
  */
 return [
     'promo_until' => '2026-12-31',

@@ -125,6 +125,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::put('/promotions/{id}', [AdminController::class, 'updatePromotion'])->name('promotions.update');
     Route::delete('/promotions/{id}', [AdminController::class, 'destroyPromotion'])->name('promotions.destroy');
 
+    // Court rates
+    Route::get('/rates', [AdminController::class, 'rates'])->name('rates');
+    Route::put('/rates', [AdminController::class, 'updateRates'])->name('rates.update');
+    Route::post('/special-rates', [AdminController::class, 'storeSpecialRate'])->name('special-rates.store');
+    Route::put('/special-rates/{id}', [AdminController::class, 'updateSpecialRate'])->name('special-rates.update');
+    Route::delete('/special-rates/{id}', [AdminController::class, 'destroySpecialRate'])->name('special-rates.destroy');
+
     // Gallery
     Route::get('/gallery', [AdminController::class, 'gallery'])->name('gallery');
     Route::post('/gallery', [AdminController::class, 'storeGalleryItem'])->name('gallery.store');

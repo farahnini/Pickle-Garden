@@ -50,7 +50,7 @@
     $afterPlay = array_filter([
         'The changing room' => $asset('gallery/facilities/facilities-36.jpg'),
         'The player lounge' => $asset('gallery/gear/gear-17.jpg'),
-        'Something cold' => $asset('gallery/action/action-30.jpg'),
+        'Drinks' => $asset('gallery/action/action-30.jpg'),
         'Paddles and balls' => $asset('venue/paddle-box.jpg'),
     ]);
     $announcement = \App\Models\Setting::get('announcement_banner_enabled') === 'true'
@@ -59,10 +59,10 @@
     $todayCafe = $cafeHours->firstWhere('day_of_week', $todayName);
   @endphp
 
-  <title>{{ $siteName }} — Premium Indoor Pickleball | {{ $location?->city ?? 'Petaling Jaya' }}</title>
-  <meta name="description" content="{{ $siteName }} is a premium indoor pickleball venue with a café in Seksyen 51A, Petaling Jaya. Courts, hours, programmes and bookings.">
-  <meta property="og:title" content="{{ $siteName }} — Premium Indoor Pickleball">
-  <meta property="og:description" content="Indoor pickleball courts, a café and social programmes in Seksyen 51A, Petaling Jaya.">
+  <title>{{ $siteName }} — Premium Pickleball Club &amp; Café | {{ $location?->city ?? 'Petaling Jaya' }}</title>
+  <meta name="description" content="{{ $siteName }} is a premium pickleball club and café in Seksyen 51A, Petaling Jaya. Beautifully designed courts, a café worth lingering in, and a community worth joining.">
+  <meta property="og:title" content="{{ $siteName }} — Courts, coffee, and people worth knowing.">
+  <meta property="og:description" content="A premium pickleball club and café in Seksyen 51A, Petaling Jaya.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{{ url('/') }}">
   <link rel="canonical" href="{{ url('/') }}">
@@ -172,7 +172,7 @@
     .topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 16px; }
     .brand { font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; text-decoration: none; }
     .brand span { color: var(--lime); font-style: italic; font-weight: 500; }
-    .nav-links { display: flex; gap: 28px; list-style: none; }
+    .nav-links { display: flex; gap: clamp(14px, 2vw, 28px); list-style: none; white-space: nowrap; }
     .nav-links a { text-decoration: none; font-size: 0.92rem; opacity: 0.82; position: relative; }
     .nav-links a:hover { opacity: 1; }
     .topbar .btn { padding: 10px 18px; font-size: 0.88rem; }
@@ -469,7 +469,7 @@
     }
     .brand { display: inline-flex; align-items: center; gap: 10px; }
     .brand img { border-radius: 50%; }
-    .notice { position: absolute; top: 72px; left: 0; right: 0; z-index: 40; background: var(--lime); color: var(--green-950); text-align: center; padding: 8px 16px; font-size: 0.88rem; font-weight: 500; }
+    .notice { position: absolute; top: 72px; left: 0; right: 0; z-index: 5; background: var(--lime); color: var(--green-950); text-align: center; padding: 8px 16px; font-size: 0.88rem; font-weight: 500; }
     .notice + .hero { padding-top: 170px; }
     .entrance-photo { aspect-ratio: 4 / 5; }
     .after-play { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
@@ -479,6 +479,18 @@
     @media (max-width: 760px) { .after-play { grid-template-columns: 1fr 1fr; } .brand { font-size: 1.25rem; } }
     .rate-days { font-weight: 600; margin: 14px 0 0; }
     .card p.rate-days { color: var(--ink); }
+    .cafe-points { list-style: none; display: grid; gap: 12px; margin: 18px 0 24px; color: rgba(255,255,255,.78); font-size: .95rem; }
+    .cafe-points strong { display: block; color: #fff; }
+    .team-card { background: var(--green-950); color: #fff; border-radius: var(--radius); padding: clamp(28px, 5vw, 56px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px; align-items: center; }
+    .team-card h2 { color: #fff; }
+    .team-card p, .team-card li { color: rgba(255,255,255,.82); }
+    .team-card ul { margin: 18px 0 0 18px; display: grid; gap: 8px; }
+    .team-cta { text-align: center; display: grid; gap: 18px; justify-items: center; }
+    .team-card .team-quote { font-family: var(--font-display); font-style: italic; font-size: 1.35rem; color: var(--lime); }
+    .special-rate { background: rgba(196, 154, 69, 0.14); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; }
+    .card .special-rate p { color: var(--ink); margin: 0; }
+    .card .special-rate p.special-rate-dates { font-size: 0.85rem; color: var(--ink-soft); margin-top: 4px; }
+    .rate-flag { display: inline-block; background: var(--lime); color: var(--green-950); border-radius: 6px; padding: 2px 8px; font-size: 0.78rem; font-weight: 600; }
     .zone { position: relative; overflow: hidden; isolation: isolate; justify-content: flex-end; }
     .zone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .8s var(--ease); }
     .zone::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(7, 20, 13, 0.88) 0%, rgba(7, 20, 13, 0.25) 55%, transparent 100%); }
@@ -509,6 +521,7 @@
       <ul class="nav-links">
         <li><a href="#courts">Courts</a></li>
         <li><a href="#cafe">Café</a></li>
+        <li><a href="#team-events">Team events</a></li>
         @if($events->isNotEmpty())<li><a href="#programmes">Programmes</a></li>@endif
         @if($membershipTiers->isNotEmpty())<li><a href="#membership">Membership</a></li>@endif
         @if($galleryItems->isNotEmpty())<li><a href="#gallery">Gallery</a></li>@endif
@@ -524,6 +537,7 @@
     <nav id="mobile-menu" class="mobile-menu" x-show="open" x-cloak @click="open = false" aria-label="Mobile">
       <a href="#courts">Courts</a>
       <a href="#cafe">Café</a>
+      <a href="#team-events">Team events</a>
       @if($events->isNotEmpty())<a href="#programmes">Programmes</a>@endif
       @if($membershipTiers->isNotEmpty())<a href="#membership">Membership</a>@endif
       @if($galleryItems->isNotEmpty())<a href="#gallery">Gallery</a>@endif
@@ -543,12 +557,13 @@
     <div class="wrap hero-grid">
       <div class="hero-human hero-text">
         <p class="hero-where">Seksyen 51A, Petaling Jaya</p>
-        <h1>Courts indoors.<br>Coffee in the <em>garden</em>.</h1>
+        <h1>Courts, coffee, and <em>people worth knowing.</em></h1>
         <div class="hero-foot">
-          <p class="hero-note">Three courts under one roof, a café you'll actually want to sit in, and showers for after. Bring a friend, or come make one.</p>
+          <p class="hero-note">A premium pickleball club and café: beautifully designed courts, a café worth lingering in, and a game you'll pick up in an hour. Not your average sports hall.</p>
           @if($bookingUrl)
             <a class="hero-book" href="{{ $bookingUrl }}" target="_blank" rel="noopener">Book a court on Courtsite <span aria-hidden="true">↗</span></a>
           @endif
+          <a class="hero-book" href="#team-events">Plan a team event</a>
         </div>
       </div>
       @include('partials.open-now')
@@ -564,25 +579,24 @@
       <div class="section-head reveal">
         <span class="eyebrow" style="color:var(--lime)">The courts</span>
         <h2 style="color:#fff">Three indoor courts under one roof.</h2>
-        <p class="lede" style="color:rgba(255,255,255,.75)">Covered, weather-proof courts with permanent lines and nets, framed by exposed brick and a high open roof.</p>
+        <p class="lede" style="color:rgba(255,255,255,.75)">Indoor courts with brick walls and a high roof.</p>
       </div>
       <div class="showcase">
         <figure class="reveal">
           <img src="{{ $courtWide }}" alt="Players on the indoor courts at Pickle Garden" loading="lazy">
-          <figcaption><span>Courts 1–3</span><strong>Full indoor courts</strong></figcaption>
         </figure>
         <figure class="reveal" style="--d:.12s">
           <img src="{{ $courtA }}" alt="A player lining up a shot on a Pickle Garden court" loading="lazy">
-          <figcaption><span>Play</span><strong>Permanent lines and nets</strong></figcaption>
         </figure>
         <figure class="reveal" style="--d:.22s">
           <img src="{{ $courtB }}" alt="A player about to serve on a Pickle Garden court" loading="lazy">
-          <figcaption><span>Setting</span><strong>Ready to serve</strong></figcaption>
         </figure>
       </div>
     </div>
   </section>
   @endif
+
+  @include('partials.club')
 
   <!-- The entrance -->
   @if($entranceImg)
@@ -593,8 +607,8 @@
       </div>
       <div class="reveal" style="--d:.15s">
         <span class="eyebrow">Your arrival</span>
-        <h2>Welcome to the Garden.</h2>
-                <p class="lede">Walk in under our name, past the garden courtyard. Check in at the counter, settle into the lounge, and head out to court.</p>
+        <h2>Look for our sign.</h2>
+                <p class="lede">This is our entrance. Inside are the courts, the counter and the lounge.</p>
         <div class="entrance-duo">
           @if($courtyardImg)<div><img src="{{ $courtyardImg }}" alt="The garden courtyard outside Pickle Garden" loading="lazy"></div>@endif
           @if($loungeImg)<div><img src="{{ $loungeImg }}" alt="The player lounge with the paddle display wall" loading="lazy"></div>@endif
@@ -608,9 +622,9 @@
   <section id="after-play">
     <div class="wrap">
       <div class="section-head reveal">
-        <span class="eyebrow">After the last rally</span>
-        <h2>Stay a while.</h2>
-        <p class="lede">Freshen up, sit down and cool off before you head home.</p>
+        <span class="eyebrow">After the game</span>
+        <h2>Changing room and lounge.</h2>
+        <p class="lede">Shower, change and sit down before you head home.</p>
       </div>
       <div class="after-play">
         @foreach($afterPlay as $label => $src)
@@ -630,8 +644,15 @@
     <div class="wrap cafe">
       <div class="reveal">
         <span class="eyebrow" style="color:var(--lime)">The Garden Café</span>
-        <h2 style="color:#fff">Coffee before the first serve. Drinks after the last rally.</h2>
-        <p class="lede" style="color:rgba(255,255,255,.78)">Our café sits right beside the courts. Grab a coffee or a cold drink, catch up with your group, and watch the games from the table.</p>
+        <h2 style="color:#fff">The café alone is worth the visit.</h2>
+        <p class="lede" style="color:rgba(255,255,255,.78)">That's the standard we're building to. If you never pick up a paddle, we still want Pickle Garden to be your favourite spot in the neighbourhood.</p>
+
+        <ul class="cafe-points">
+          <li><strong>Coffee taken seriously.</strong> A bar run by people who care about what's in the cup.</li>
+          <li><strong>Food you'd come back for.</strong> Dine-in worthy, post-game friendly, good enough to be the plan itself.</li>
+          <li><strong>Room to linger.</strong> Courtside seats for watching rallies, quiet corners for staying a while.</li>
+          <li><strong>Designed like the rest of the club.</strong> Because the experience shouldn't end at the baseline.</li>
+        </ul>
 
         @if($cafeHours->isNotEmpty())
           <div class="cafe-hours">
@@ -671,8 +692,8 @@
     <div class="wrap">
       <div class="section-head reveal">
         <span class="eyebrow">Courts &amp; rates</span>
-        <h2>Three courts, open most of the day.</h2>
-        <p class="lede">Indoor courts with permanent lines and nets. Book in advance on Courtsite, or check the opening hours below.</p>
+        <h2>Rates and opening hours.</h2>
+        <p class="lede">Book your court on Courtsite before you come.</p>
       </div>
 
       <div class="grid-2" style="align-items:start">
@@ -726,14 +747,16 @@
     </div>
   </section>
 
+  @include('partials.team-events')
+
   <!-- Programmes: full-bleed photo background -->
   @if($events->isNotEmpty())
   <section id="programmes" class="bg-photo" style="--bg: url('{{ $progImg }}');">
     <div class="wrap">
       <div class="section-head reveal">
         <span class="eyebrow">Programmes</span>
-        <h2 style="color:#fff">Clinics, mixers and tournaments.</h2>
-        <p class="lede">Something for beginners, families and competitive players. Sign up through WhatsApp.</p>
+        <h2 style="color:#fff">What's on.</h2>
+        <p class="lede">Press Register on an event to sign up.</p>
       </div>
       <div class="grid-3">
         @foreach($events as $idx => $event)
@@ -802,7 +825,7 @@
       <div class="section-head reveal">
         <span class="eyebrow">Membership</span>
         <h2 style="color:#fff">Become a member.</h2>
-        <p class="lede">Members get discounts on court bookings, priority booking windows and club perks. Register online, or message us on WhatsApp with any questions.</p>
+        <p class="lede">Register online, or message us on WhatsApp with any questions.</p>
       </div>
       <div class="reveal" style="display:flex;gap:12px;flex-wrap:wrap;">
         <a href="{{ route('join') }}" class="btn btn-primary">Become a member</a>
@@ -819,7 +842,7 @@
       <div class="section-head reveal">
         <span class="eyebrow">Gallery</span>
         <h2>Inside {{ $siteName }}</h2>
-        <p class="lede">The courts, the café and the people who play here.</p>
+        <p class="lede">Photos of the venue.</p>
       </div>
       <div class="gallery">
         @foreach($galleryItems as $idx => $item)
@@ -887,16 +910,28 @@
       </div>
       <div class="reveal">
         <details>
+          <summary>I've never played pickleball. Is this for me?</summary>
+          <p>Especially for you. Pickleball is the easiest racquet sport to pick up, and most people are rallying within their first hour. We run beginner clinics and social sessions so you're never the odd one out. If you can hold a paddle, you can play.</p>
+        </details>
+        <details>
+          <summary>What exactly is pickleball?</summary>
+          <p>A paddle sport somewhere between tennis, badminton and table tennis, played on a smaller court with a perforated ball. It is lower impact than tennis or badminton, faster to learn than either, and very social.</p>
+        </details>
+        <details>
+          <summary>Do I need my own equipment?</summary>
+          <p>No. Paddles and balls are available at the club, so you can walk in with nothing and play.</p>
+        </details>
+        <details>
+          <summary>Can my company book the space?</summary>
+          <p>Yes. We take corporate and group enquiries for team bonding, client entertainment and wellness events. <a href="{{ route('contact') }}">Send us your question</a>.</p>
+        </details>
+        <details>
           <summary>How do I book a court?</summary>
           <p>Book on Courtsite: choose your date, time and court there.</p>
         </details>
         <details>
           <summary>Can I get a refund or change my time?</summary>
           <p>There are no refunds or carry forward. A booking time can be changed once, with 48 hours' notice and subject to court availability.</p>
-        </details>
-        <details>
-          <summary>Are beginners welcome?</summary>
-          <p>Yes. Pickleball is easy to pick up, and our weekend clinics and mixers welcome all levels.</p>
         </details>
         <details>
           <summary>What are your opening hours?</summary>
@@ -912,12 +947,13 @@
       <div class="grid-3">
         <div>
           <img src="{{ asset('assets/venue/logo-light.jpg') }}" alt="Pickle Garden" width="220" height="123" style="border-radius:14px;">
-          <p style="opacity:.75;margin-top:12px;max-width:340px;">Indoor pickleball courts, a café and a community of players in Seksyen 51A, Petaling Jaya.</p>
+          <p style="opacity:.75;margin-top:12px;max-width:340px;">Built for the rally after the rally.</p>
         </div>
         <div>
           <h4>Explore</h4>
           <ul>
             <li><a href="#courts">Courts &amp; rates</a></li>
+            <li><a href="#team-events">Team events</a></li>
             @if($events->isNotEmpty())<li><a href="#programmes">Programmes</a></li>@endif
             @if($membershipTiers->isNotEmpty())<li><a href="#membership">Membership</a></li>@endif
             @if($galleryItems->isNotEmpty())<li><a href="#gallery">Gallery</a></li>@endif

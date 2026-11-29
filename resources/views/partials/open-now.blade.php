@@ -49,5 +49,8 @@
     <p class="open-now-state">Closed now</p>
     @if($opensNext)<p>{{ $opensNext }}</p>@endif
   @endif
+  @foreach(\App\Models\SpecialRate::upcoming()->get()->filter->isOn() as $special)
+    <p><span class="rate-flag">{{ $special->flag }} today: {{ $special->title }}</span></p>
+  @endforeach
   @if($bookingUrl)<a class="btn btn-primary" href="{{ $bookingUrl }}" target="_blank" rel="noopener">{{ $bookingLabel }}</a>@endif
 </div>

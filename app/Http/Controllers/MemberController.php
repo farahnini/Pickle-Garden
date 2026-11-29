@@ -42,7 +42,7 @@ class MemberController extends Controller
             'captcha' => ['required', new Captcha],
         ], [
             'email.unique' => 'This email is already registered. Message us on WhatsApp if you need help.',
-            'consent.accepted' => 'Please agree to the club rules and the privacy notice.',
+            'consent.accepted' => 'Please agree to the venue policy and the privacy notice.',
         ]);
 
         $member = Member::create([
