@@ -12,9 +12,11 @@ use App\Models\Promotion;
 use App\Models\Setting;
 use App\Models\User;
 use App\Rules\Captcha;
+use Carbon\Carbon;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class AdminController extends Controller
 {
@@ -169,16 +171,19 @@ class AdminController extends Controller
     {
         $this->guard();
         $events = Event::orderBy('event_date', 'desc')->get();
+        // ?edit={id} fills the form with that event instead of a blank one.
+        $editing = request('edit') ? Event::find(request('edit')) : null;
 
-        return view('admin.events', compact('events'));
+        return view('admin.events', compact('events', 'editing'));
     }
 
     public function promotions()
     {
         $this->guard();
         $promotions = Promotion::orderBy('display_order', 'asc')->orderBy('created_at', 'desc')->get();
+        $editing = request('edit') ? Promotion::find(request('edit')) : null;
 
-        return view('admin.promotions', compact('promotions'));
+        return view('admin.promotions', compact('promotions', 'editing'));
     }
 
     public function gallery()
@@ -263,6 +268,31 @@ class AdminController extends Controller
         return redirect()->route('admin.promotions')->with('success', 'Promotion added successfully.');
     }
 
+    public function updatePromotion(Request $request, $id)
+    {
+        $this->guard();
+        $promotion = Promotion::findOrFail($id);
+
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+        ]);
+
+        // No new file means the current banner stays.
+        if ($request->hasFile('image')) {
+            $data['image'] = $this->storeImage($request->file('image'));
+        } else {
+            unset($data['image']);
+        }
+
+        $promotion->update($data);
+
+        return redirect()->route('admin.promotions')->with('success', 'Promotion updated.');
+    }
+
     public function destroyPromotion($id)
     {
         $this->guard();
@@ -275,16 +305,38 @@ class AdminController extends Controller
     {
         $this->guard();
 
+        $event = $this->eventData($request) + ['status' => 'published', 'active' => true];
+        Event::create($event);
+
+        return redirect()->route('admin.events')->with('success', '"'.$event['title'].'" is now published.');
+    }
+
+    public function updateEvent(Request $request, $id)
+    {
+        $this->guard();
+
+        // Status is left alone, so editing a hidden event does not publish it.
+        $event = Event::findOrFail($id);
+        $event->update($this->eventData($request));
+
+        return redirect()->route('admin.events')->with('success', '"'.$event->title.'" updated.');
+    }
+
+    /** Validate the event form and turn it into model attributes. */
+    private function eventData(Request $request): array
+    {
         $weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'schedule_type' => 'required|in:once,weekly',
+            'schedule_type' => 'required|in:once,weekly,monthly,custom',
             'event_date' => 'required_if:schedule_type,once|nullable|date',
             'recurrence_days' => 'required_if:schedule_type,weekly|array',
             'recurrence_days.*' => 'in:'.implode(',', $weekdays),
-            'starts_on' => 'nullable|date',
+            'custom_dates' => 'required_if:schedule_type,custom|array',
+            'custom_dates.*' => 'nullable|date',
+            'starts_on' => 'required_if:schedule_type,monthly|nullable|date',
             'ends_on' => 'nullable|date|after_or_equal:starts_on',
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'nullable|date_format:H:i|after:start_time',
@@ -295,34 +347,56 @@ class AdminController extends Controller
             'event_date.required_if' => 'Pick the date for a one-off event.',
             'recurrence_days.required_if' => 'Pick at least one day for a weekly event.',
             'end_time.after' => 'The end time must be after the start time.',
+            'custom_dates.required_if' => 'Add at least one date for a custom event.',
+            'starts_on.required_if' => 'Pick the first date for a monthly event.',
         ]);
 
-        $weekly = $data['schedule_type'] === 'weekly';
-        $firstDay = $weekly ? ($data['starts_on'] ?? now()->toDateString()) : $data['event_date'];
+        $type = $data['schedule_type'];
+        $weekly = $type === 'weekly';
+
+        $dates = [];
+        if ($type === 'custom') {
+            $dates = collect($data['custom_dates'])->filter()
+                ->map(fn ($date) => Carbon::parse($date)->toDateString())
+                ->unique()->sort()->values()->all();
+
+            if (! $dates) {
+                throw ValidationException::withMessages(['custom_dates' => 'Add at least one date for a custom event.']);
+            }
+        }
+
+        $firstDay = match ($type) {
+            'once' => $data['event_date'],
+            'custom' => $dates[0],
+            default => $data['starts_on'] ?? now()->toDateString(),
+        };
+
+        // "until" is what hides a repeating event once it is over.
+        $rule = match ($type) {
+            'once' => null,
+            'custom' => ['freq' => 'custom', 'dates' => $dates, 'until' => end($dates)],
+            default => ['freq' => $type, 'until' => $data['ends_on'] ?? null],
+        };
 
         $event = [
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'location' => $data['location'] ?? null,
             'audience' => $data['audience'],
-            'is_recurring' => $weekly,
+            'is_recurring' => $type !== 'once',
             // Keep the days in calendar order, whatever order they were ticked in.
             'recurrence_days' => $weekly ? array_values(array_intersect($weekdays, $data['recurrence_days'])) : null,
-            'recurrence_rule' => $weekly ? ['freq' => 'weekly', 'until' => $data['ends_on'] ?? null] : null,
+            'recurrence_rule' => $rule,
             'event_date' => $firstDay.' '.$data['start_time'],
             'start_time' => $data['start_time'],
             'end_time' => $data['end_time'] ?? null,
-            'status' => 'published',
-            'active' => true,
         ];
 
         if ($request->hasFile('image')) {
             $event['image'] = $this->storeImage($request->file('image'));
         }
 
-        Event::create($event);
-
-        return redirect()->route('admin.events')->with('success', '"'.$data['title'].'" is now published.');
+        return $event;
     }
 
     public function toggleEvent($id)

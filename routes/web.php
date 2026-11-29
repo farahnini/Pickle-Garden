@@ -104,12 +104,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Events
     Route::get('/events', [AdminController::class, 'events'])->name('events');
     Route::post('/events', [AdminController::class, 'storeEvent'])->name('events.store');
+    Route::put('/events/{id}', [AdminController::class, 'updateEvent'])->name('events.update');
     Route::delete('/events/{id}', [AdminController::class, 'destroyEvent'])->name('events.destroy');
     Route::patch('/events/{id}/toggle', [AdminController::class, 'toggleEvent'])->name('events.toggle');
 
     // Promotions
     Route::get('/promotions', [AdminController::class, 'promotions'])->name('promotions');
     Route::post('/promotions', [AdminController::class, 'storePromotion'])->name('promotions.store');
+    Route::put('/promotions/{id}', [AdminController::class, 'updatePromotion'])->name('promotions.update');
     Route::delete('/promotions/{id}', [AdminController::class, 'destroyPromotion'])->name('promotions.destroy');
 
     // Gallery

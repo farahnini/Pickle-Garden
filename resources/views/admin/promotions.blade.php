@@ -14,27 +14,31 @@
 <div class="grid" style="grid-template-columns: 1fr 1.25fr; gap: 32px;">
     <!-- Add Promotion Form -->
     <div class="card">
-        <h2>Create New Promotion</h2>
-        <form action="{{ route('admin.promotions.store') }}" method="POST" enctype="multipart/form-data">
+        <h2>{{ $editing ? 'Edit Promotion' : 'Create New Promotion' }}</h2>
+        @if ($errors->any())
+            <div class="msg error">{{ $errors->first() }}</div>
+        @endif
+        <form action="{{ $editing ? route('admin.promotions.update', $editing->id) : route('admin.promotions.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
+            @if ($editing) @method('PUT') @endif
             <div class="form-group">
                 <label>Promotion Title *</label>
-                <input type="text" name="title" placeholder="e.g. Early Bird Morning Tariff (RM 50/hr)" required>
+                <input type="text" name="title" value="{{ old('title', $editing?->title) }}" placeholder="e.g. Early Bird Morning Tariff (RM 50/hr)" required>
             </div>
 
             <div class="form-group">
                 <label>Offer Details &amp; Terms</label>
-                <textarea name="description" placeholder="Specify eligible hours, terms, or how members redeem this offer..." rows="3"></textarea>
+                <textarea name="description" placeholder="Specify eligible hours, terms, or how members redeem this offer..." rows="3">{{ old('description', $editing?->description) }}</textarea>
             </div>
 
             <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 0;">
                 <div class="form-group">
                     <label>Valid From</label>
-                    <input type="date" name="start_date">
+                    <input type="date" name="start_date" value="{{ old('start_date', $editing?->start_date?->format('Y-m-d')) }}">
                 </div>
                 <div class="form-group">
                     <label>Valid Until</label>
-                    <input type="date" name="end_date">
+                    <input type="date" name="end_date" value="{{ old('end_date', $editing?->end_date?->format('Y-m-d')) }}">
                 </div>
             </div>
 
@@ -45,8 +49,11 @@
             </div>
 
             <button class="btn btn-clay" type="submit" style="width: 100%; margin-top: 8px;">
-                Add Promotion →
+                {{ $editing ? 'Save Changes' : 'Add Promotion →' }}
             </button>
+            @if ($editing)
+                <a class="btn btn-ghost" href="{{ route('admin.promotions') }}" style="width: 100%; margin-top: 8px;">Cancel</a>
+            @endif
         </form>
     </div>
 
@@ -82,6 +89,7 @@
                                 <strong>{{ $promotion->start_date?->format('d M Y') ?? 'Ongoing' }} — {{ $promotion->end_date?->format('d M Y') ?? 'Ongoing' }}</strong>
                             </div>
 
+                            <a class="btn btn-ghost" href="{{ route('admin.promotions', ['edit' => $promotion->id]) }}" style="padding: 4px 12px; font-size: 0.8rem; margin-left: auto;">Edit</a>
                             <form action="{{ route('admin.promotions.destroy', $promotion->id) }}" method="POST" style="margin: 0;">
                                 @csrf
                                 @method('DELETE')

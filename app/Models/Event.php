@@ -106,14 +106,43 @@ class Event extends Model
         });
     }
 
+    /** How the event repeats: once, weekly, monthly or custom (a list of dates). */
+    public function frequency(): string
+    {
+        return $this->is_recurring ? ($this->recurrence_rule['freq'] ?? 'weekly') : 'once';
+    }
+
     /**
      * The next date this event happens: the event date for one-off events,
-     * or the next matching weekday (from the start date or today) for weekly events.
+     * otherwise the next date from today that the repeat pattern lands on.
      */
     public function nextDate(): ?Carbon
     {
         if (! $this->is_recurring) {
             return $this->event_date?->copy()->startOfDay();
+        }
+
+        if ($this->frequency() === 'custom') {
+            $today = Carbon::today()->toDateString();
+            $next = collect($this->recurrence_rule['dates'] ?? [])->sort()->first(fn ($date) => $date >= $today);
+
+            return $next ? Carbon::parse($next) : null;
+        }
+
+        if ($this->frequency() === 'monthly') {
+            if (! $this->event_date) {
+                return null;
+            }
+
+            // Same day each month; a short month uses its last day.
+            $start = $this->event_date->copy()->startOfDay();
+            $until = isset($this->recurrence_rule['until']) ? Carbon::parse($this->recurrence_rule['until']) : null;
+            $date = $start->copy();
+            for ($i = 1; $date->isBefore(Carbon::today()); $i++) {
+                $date = $start->copy()->addMonthsNoOverflow($i);
+            }
+
+            return ($until && $date->isAfter($until)) ? null : $date;
         }
 
         $days = $this->recurrence_days ?? [];
@@ -143,10 +172,20 @@ class Event extends Model
         $short = fn ($t) => $t ? ($t->minute ? $t->format('g.ia') : $t->format('ga')) : null;
         $time = $short($this->start_time) . ($this->end_time ? ' – ' . $short($this->end_time) : '');
 
-        $when = $this->is_recurring
-            ? 'Every ' . implode(', ', $this->recurrence_days ?? [])
-            : ($this->event_date?->format('j M Y') ?? 'Date to be confirmed');
+        return trim($this->whenLabel() . ($time ? ' · ' . $time : ''));
+    }
 
-        return trim($when . ($time ? ' · ' . $time : ''));
+    /** The date part alone: "Every Saturday", "Monthly on the 5th" or "6 Nov, 20 Nov 2026". */
+    public function whenLabel(): string
+    {
+        $date = $this->event_date?->format('j M Y') ?? 'Date to be confirmed';
+        $custom = collect($this->recurrence_rule['dates'] ?? [])->map(fn ($d) => Carbon::parse($d)->format('j M Y'));
+
+        return match ($this->frequency()) {
+            'weekly' => 'Every ' . implode(', ', $this->recurrence_days ?? []),
+            'monthly' => $this->event_date ? 'Monthly on the ' . $this->event_date->format('jS') : $date,
+            'custom' => $custom->implode(', '),
+            default => $date,
+        };
     }
 }

@@ -684,7 +684,7 @@
       <div class="section-head reveal">
         <span class="eyebrow">Venue layout</span>
         <h2>Find your court.</h2>
-        <p class="lede">Three courts, the counter and the washrooms, as shown on our Courtsite page.</p>
+        <p class="lede">Three courts, the counter and the washrooms.</p>
       </div>
       <div class="floor reveal" role="img" aria-label="Floor plan: courts 3, 2 and 1 from back to front, then the washrooms on the left and the counter on the right">
         <div class="floor-court">Court 3</div>
@@ -709,7 +709,7 @@
         @foreach($events as $idx => $event)
           @php
             $cta = $event->registration_link ?: ($waNumber ? 'https://wa.me/' . $waNumber . '?text=' . rawurlencode('Hi ' . $siteName . ', I would like to register for ' . $event->title . '.') : '#');
-            $when = $event->event_date ? ($event->is_recurring ? 'Every ' . implode(', ', $event->recurrence_days ?? ['Saturday']) : $event->event_date->format('j M Y')) : null;
+            $when = $event->event_date ? $event->whenLabel() : null;
             $time = $event->start_time ? $event->start_time->format('g:i A') . ($event->end_time ? ' – ' . $event->end_time->format('g:i A') : '') : null;
             $venue = $event->location ? trim(str_replace('Pickle Garden PJ —', '', $event->location)) : null;
           @endphp
@@ -718,7 +718,7 @@
               @if($event->image)<img src="{{ $resolveImg($event->image) }}" alt="{{ $event->title }}" loading="lazy">@endif
             </div>
             <div class="prog-body">
-              <span class="chip">{{ $event->audience === 'kids' ? 'Kids' : ($event->is_recurring ? 'Weekly' : 'Tournament') }}</span>
+              <span class="chip">{{ $event->audience === 'kids' ? 'Kids' : (['weekly' => 'Weekly', 'monthly' => 'Monthly', 'custom' => 'Selected dates'][$event->frequency()] ?? 'Tournament') }}</span>
               <h3>{{ $event->title }}</h3>
               <p>{{ $event->description }}</p>
               <dl class="prog-meta">
