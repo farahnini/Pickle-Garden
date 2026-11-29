@@ -362,6 +362,31 @@ class AdminController extends Controller
         return redirect()->route('admin.gallery')->with('success', 'Gallery photo added.');
     }
 
+    public function updateGalleryItem(Request $request, $id)
+    {
+        $this->guard();
+        $item = GalleryItem::findOrFail($id);
+
+        $data = $request->validate([
+            'caption' => 'nullable|string|max:255',
+            'display_order' => 'nullable|integer',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:4096',
+        ]);
+
+        $data['display_order'] ??= 0;
+
+        // No new file means the current photo stays.
+        if ($request->hasFile('image')) {
+            $data['image'] = $this->storeImage($request->file('image'));
+        } else {
+            unset($data['image']);
+        }
+
+        $item->update($data);
+
+        return redirect()->route('admin.gallery')->with('success', 'Gallery photo updated.');
+    }
+
     public function destroyGalleryItem($id)
     {
         $this->guard();

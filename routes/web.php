@@ -115,6 +115,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Gallery
     Route::get('/gallery', [AdminController::class, 'gallery'])->name('gallery');
     Route::post('/gallery', [AdminController::class, 'storeGalleryItem'])->name('gallery.store');
+    Route::put('/gallery/{id}', [AdminController::class, 'updateGalleryItem'])->name('gallery.update');
     Route::delete('/gallery/{id}', [AdminController::class, 'destroyGalleryItem'])->name('gallery.destroy');
 
     // Hours & Schedule

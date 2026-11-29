@@ -62,6 +62,27 @@
                         </div>
                     </div>
 
+                    <details>
+                        <summary class="btn btn-ghost" style="padding: 4px 10px; font-size: 0.75rem; cursor: pointer;">Edit Photo</summary>
+                        <form action="{{ route('admin.gallery.update', $item->id) }}" method="POST" enctype="multipart/form-data" style="margin: 10px 0 0;">
+                            @csrf
+                            @method('PUT')
+                            <div class="form-group">
+                                <label>Caption / Title</label>
+                                <input type="text" name="caption" maxlength="255" value="{{ $item->caption }}">
+                            </div>
+                            <div class="form-group">
+                                <label>Display Order Priority</label>
+                                <input type="number" name="display_order" value="{{ $item->display_order }}">
+                            </div>
+                            <div class="form-group">
+                                <label>Replace Photo (optional)</label>
+                                <input type="file" name="image" accept="image/*" style="max-width: 100%;">
+                            </div>
+                            <button class="btn btn-clay" type="submit" style="padding: 6px 14px; font-size: 0.8rem;">Save Changes</button>
+                        </form>
+                    </details>
+
                     <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-light); display: flex; justify-content: flex-end;">
                         <form action="{{ route('admin.gallery.destroy', $item->id) }}" method="POST" style="margin: 0;">
                             @csrf
