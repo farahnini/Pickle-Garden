@@ -10,7 +10,6 @@ use App\Models\Member;
 use App\Models\MembershipTier;
 use App\Models\OperatingHour;
 use App\Models\Promotion;
-use App\Models\Setting;
 use App\Models\SpecialRate;
 use App\Models\User;
 use App\Rules\Captcha;
@@ -207,21 +206,7 @@ class AdminController extends Controller
 
         return view('admin.hours', [
             'facilities' => $facilities,
-            'announcement' => Setting::get('announcement_banner_text'),
-            'announcementOn' => Setting::get('announcement_banner_enabled') === 'true',
         ]);
-    }
-
-    public function updateAnnouncement(Request $request)
-    {
-        $this->guard();
-
-        $data = $request->validate(['announcement' => 'nullable|string|max:200']);
-
-        Setting::set('announcement_banner_text', $data['announcement'] ?? '', 'announcement');
-        Setting::set('announcement_banner_enabled', $request->boolean('enabled') ? 'true' : 'false', 'announcement');
-
-        return redirect()->route('admin.hours')->with('success', 'Website notice saved.');
     }
 
     public function exportMembers()

@@ -53,8 +53,6 @@
         'Drinks' => $asset('gallery/action/action-30.jpg'),
         'Paddles and balls' => $asset('venue/paddle-box.jpg'),
     ]);
-    $announcement = \App\Models\Setting::get('announcement_banner_enabled') === 'true'
-        ? \App\Models\Setting::get('announcement_banner_text') : null;
     $fmtTime = fn ($t) => $t ? \Carbon\Carbon::parse($t)->format('g:i A') : null;
     $todayCafe = $cafeHours->firstWhere('day_of_week', $todayName);
   @endphp
@@ -469,8 +467,6 @@
     }
     .brand { display: inline-flex; align-items: center; gap: 10px; }
     .brand img { border-radius: 50%; }
-    .notice { position: absolute; top: 72px; left: 0; right: 0; z-index: 5; background: var(--lime); color: var(--green-950); text-align: center; padding: 8px 16px; font-size: 0.88rem; font-weight: 500; }
-    .notice + .hero { padding-top: 170px; }
     .entrance-photo { aspect-ratio: 4 / 5; }
     .after-play { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
     .after-play figure { border-radius: var(--radius); overflow: hidden; position: relative; aspect-ratio: 3 / 4; }
@@ -540,10 +536,6 @@
       <a href="#visit">Visit</a>
     </nav>
   </header>
-
-  @if($announcement)
-    <p class="notice">{{ $announcement }}</p>
-  @endif
 
   <!-- Hero: full-bleed photo -->
   <section id="top" class="hero">

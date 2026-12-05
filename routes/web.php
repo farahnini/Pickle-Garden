@@ -141,5 +141,4 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Hours & Schedule
     Route::get('/hours', [AdminController::class, 'hours'])->name('hours');
     Route::put('/hours', [AdminController::class, 'updateOperatingHours'])->name('hours.update');
-    Route::put('/announcement', [AdminController::class, 'updateAnnouncement'])->name('announcement.update');
 });
